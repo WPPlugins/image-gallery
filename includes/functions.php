@@ -124,21 +124,24 @@ function ip_editor() {
     $current_user = wp_get_current_user();
 
     // check if user is author // show author tools
-    if ( intval( $post->post_author ) === intval( $current_user->ID ) ) {
+    if ( is_user_logged_in() && intval( $post->post_author ) === intval( $current_user->ID ) ) {
         $out .= ' | <a href="#" class="ip-editor-display" id="ip-editor-open">' . __( 'Author tools', 'image-gallery' ) . '</a>';
 
         $edit_id = get_the_ID();
 
         if ( ! empty( $_POST['post_id'] ) && ! empty( $_POST['post_title'] ) && isset( $_POST['update_post_nonce'] ) && isset( $_POST['postcontent'] ) ) {
-            $post_id    = $_POST['post_id'];
+            $post_id    = absint( wp_unslash( $_POST['post_id'] ) );
+            $post_title = sanitize_text_field( wp_unslash( $_POST['post_title'] ) );
+            $post_content = wp_kses_post( wp_unslash( $_POST['postcontent'] ) );
+            $nonce      = sanitize_text_field( wp_unslash( $_POST['update_post_nonce'] ) );
             $post_type  = get_post_type( $post_id );
             $capability = ( 'page' === (string) $post_type ) ? 'edit_page' : 'edit_post';
-            if ( current_user_can( $capability, $post_id ) && wp_verify_nonce( $_POST['update_post_nonce'], 'update_post_' . $post_id ) ) {
+            if ( $post_id > 0 && $post_title !== '' && intval( get_post_field( 'post_author', $post_id ) ) === intval( $current_user->ID ) && current_user_can( $capability, $post_id ) && wp_verify_nonce( $nonce, 'update_post_' . $post_id ) ) {
                 $post = [
-                    'ID'           => esc_sql( $post_id ),
-                    'post_content' => ( stripslashes( $_POST['postcontent'] ) ),
-                    'post_title'   => esc_sql( $_POST['post_title'] ),
-                    'post_name'    => sanitize_text_field( $_POST['post_title'] ),
+                    'ID'           => $post_id,
+                    'post_content' => $post_content,
+                    'post_title'   => $post_title,
+                    'post_name'    => sanitize_title( $post_title ),
                 ];
                 wp_update_post( $post );
 
@@ -210,13 +213,14 @@ function ip_editor() {
 
 // ip_editor() related actions
 function ip_delete_post() {
-    check_ajax_referer( 'ajax_nonce', 'nonce' );
+    check_ajax_referer( 'ajax-nonce', 'nonce' );
 
-    if ( ! current_user_can( 'delete_posts' ) ) {
+    $image_id = isset( $_POST['id'] ) ? absint( wp_unslash( $_POST['id'] ) ) : 0;
+    $ip_slug  = get_imagepress_option( 'ip_slug' );
+
+    if ( $image_id < 1 || get_post_type( $image_id ) !== $ip_slug || intval( get_post_field( 'post_author', $image_id ) ) !== get_current_user_id() || ! current_user_can( 'delete_post', $image_id ) ) {
         wp_send_json_error( 'Unauthorized', 403 );
     }
-
-    $image_id = (int) $_POST['id'];
 
     if ( wp_delete_post( $image_id ) ) {
         echo 'success';
@@ -228,15 +232,19 @@ function ip_delete_post() {
 add_action( 'wp_ajax_ip_delete_post', 'ip_delete_post' );
 
 function ip_update_post_title() {
-    check_ajax_referer( 'ajax_nonce', 'nonce' );
+    check_ajax_referer( 'ajax-nonce', 'nonce' );
 
-    if ( ! current_user_can( 'delete_posts' ) ) {
+    $image_id    = isset( $_POST['id'] ) ? absint( wp_unslash( $_POST['id'] ) ) : 0;
+    $post_title  = isset( $_POST['title'] ) ? sanitize_text_field( wp_unslash( $_POST['title'] ) ) : '';
+    $ip_slug     = get_imagepress_option( 'ip_slug' );
+
+    if ( $image_id < 1 || $post_title === '' || get_post_type( $image_id ) !== $ip_slug || intval( get_post_field( 'post_author', $image_id ) ) !== get_current_user_id() || ! current_user_can( 'edit_post', $image_id ) ) {
         wp_send_json_error( 'Unauthorized', 403 );
     }
 
     $updated_post = [
-        'ID'         => (int) $_REQUEST['id'],
-        'post_title' => (string) $_REQUEST['title'],
+        'ID'         => $image_id,
+        'post_title' => $post_title,
     ];
 
     wp_update_post( $updated_post );

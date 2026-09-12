@@ -180,11 +180,11 @@ document.addEventListener('DOMContentLoaded', function (event) {
      * Drag & Drop Uploader
      */
     if (document.getElementById('dropContainer')) {
-        document.getElementById('dropContainer').ondragover = document.getElementById('dropContainer').ondragenter = function(evt) {
+        document.getElementById('dropContainer').ondragover = document.getElementById('dropContainer').ondragenter = function (evt) {
             evt.preventDefault();
         };
 
-        document.getElementById('dropContainer').ondrop = function(evt) {
+        document.getElementById('dropContainer').ondrop = function (evt) {
             document.getElementById('imagepress_image_file').files = evt.dataTransfer.files;
             // Display selected image
             // document.getElementById("dropContainer").innerHTML = document.getElementById('imagepress_image_file').files[0].name;
@@ -256,7 +256,7 @@ document.addEventListener('DOMContentLoaded', function (event) {
                                 // Response error
                             }
                         };
-                        request.onerror = function() {
+                        request.onerror = function () {
                             // Connection error
                         };
                         request.send('action=ip_delete_post&nonce=' + ipAjaxVar.nonce + '&id=' + id);
@@ -288,14 +288,14 @@ document.addEventListener('DOMContentLoaded', function (event) {
                     request.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded; charset=UTF-8');
                     request.onload = function () {
                         if (this.status >= 200 && this.status < 400) {
-                            jQuery('#listItem_' + id).fadeOut(function(){
+                            jQuery('#listItem_' + id).fadeOut(function () {
                                 jQuery('#listItem_' + id).remove();
                             });
                         } else {
                             // Response error
                         }
                     };
-                    request.onerror = function() {
+                    request.onerror = function () {
                         // Connection error
                     };
                     request.send('action=ip_delete_post&nonce=' + ipAjaxVar.nonce + '&id=' + id);
@@ -329,6 +329,7 @@ document.addEventListener('DOMContentLoaded', function (event) {
                 url: ipAjaxVar.ajaxurl,
                 data: {
                     action: 'ip_update_post_title',
+                    nonce: ipAjaxVar.nonce,
                     title: title,
                     id: id,
                 },
@@ -386,7 +387,7 @@ function addEqualsToEmptyParams(requestUri) {
     return modifiedQueryString;
 }
 
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', function () {
     if (document.getElementById('ip-sorter-primary')) {
         var request_uri = addEqualsToEmptyParams(window.location.search),
             sorterDropdown = document.getElementById('sorter'),
@@ -446,20 +447,20 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         }
     } else if (gridUi === 'default') {
-        var equalHeight = function(container) {
+        var equalHeight = function (container) {
             var currentTallest = 0,
                 currentRowStart = 0,
                 rowDivs = new Array(),
                 $el,
                 topPosition = 0;
 
-            jQuery(container).each(function() {
+            jQuery(container).each(function () {
                 $el = jQuery(this);
                 jQuery($el).height('auto');
                 topPosition = $el.position().top;
 
                 if (currentRowStart !== topPosition) {
-                    for (currentDiv = 0 ; currentDiv < rowDivs.length ; currentDiv++) {
+                    for (currentDiv = 0; currentDiv < rowDivs.length; currentDiv++) {
                         rowDivs[currentDiv].height(currentTallest);
                     }
                     rowDivs.length = 0; // empty the array
@@ -471,7 +472,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     currentTallest = (currentTallest < $el.height()) ? ($el.height()) : (currentTallest);
                 }
 
-                for (currentDiv = 0 ; currentDiv < rowDivs.length ; currentDiv++) {
+                for (currentDiv = 0; currentDiv < rowDivs.length; currentDiv++) {
                     rowDivs[currentDiv].height(currentTallest);
                 }
             });

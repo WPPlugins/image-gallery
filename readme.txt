@@ -1,44 +1,59 @@
 ﻿=== ImagePress - Image Gallery ===
 Contributors: butterflymedia
+Donate link: https://buymeacoffee.com/wolffe
 Website: https://getbutterfly.com/
 Tags: image gallery, photo gallery, image, photo, gallery
 Requires at least: 4.9
-Tested up to: 7.0
-Stable tag: 1.3.2
+Tested up to: 7.1
+Stable tag: 1.3.3
 Requires PHP: 7.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
-A simple, multi-user WordPress plugin with a list of advanced options for creating beautiful, responsive image gallery plugin with front-end upload.
+Create a welcoming, responsive image gallery where visitors can share photos and build their own collections.
 
 == Description ==
 
-ImagePress is a **WordPress image gallery plugin** used to generate user image galleries. Users can upload images, categorize them and add a small description. Images are grouped into separate sortable and filterable galleries.
+ImagePress is a WordPress image gallery plugin for sites that want to collect and display community photos. Visitors can upload images, add a short description, and organize their work into galleries.
 
-Check out several [live **PRO** demos](https://getbutterfly.com/wordpress-plugins/imagepress/ "ImagePress - Image Gallery Demo").
+Use it for member galleries, photography communities, portfolios, or any site where people should be able to share images from the front end.
 
-Some of the features of ImagePress include:
+ImagePress includes:
 
-âžœ Image uploading
-âžœ Image editing
-âžœ Image variants **PRO**
-âžœ Detail shots **PRO**
-âžœ Progress shots (Ã  la Behance) **PRO**
-âžœ Front-end login, registration and password forgotten forms **PRO**
+* Front-end image uploading and editing
+* Separate, sortable, and filterable galleries
+* Author profiles and portfolios
+* A responsive layout that works with your WordPress theme
 
-ImagePress generates user profiles, user portfolios and user cards.
+Explore more [WordPress Plugins](https://getbutterfly.com/wordpress-plugins/).
 
-Some of the features include author profiles and portfolios, custom avatars, cover images, front-end profile editing, front-end registration and login, and more.
+Check out the [ImagePress PRO edition](https://getbutterfly.com/wordpress-plugins/imagepress/ "ImagePress - Image Gallery Demo") for advanced image variants, detail shots, progress shots, and front-end account features.
 
-The level of customization includes colours, fonts, templates, dimensions and switchable features. No two websites will be the same.
-
-<a href="https://vault80.com/highlights/imagepress-image-gallery-demo-free/" target="_blank">Demo</a> | <a href="https://getbutterfly.com/wordpress-plugins/imagepress/" target="_blank">Upgrade to PRO</a>
+View a [free demo](https://vault80.com/highlights/imagepress-image-gallery-demo-free/) or learn about [ImagePress PRO](https://getbutterfly.com/wordpress-plugins/imagepress/).
 
 == Installation ==
 
 1. Upload `/image-gallery/` to the `/wp-content/plugins/` directory
 2. Activate the plugin through the 'Plugins' menu in wordpress
 3. Check the ImagePress menu item for images and settings
+
+== Frequently Asked Questions ==
+
+= How do I create my first gallery? =
+
+Install and activate ImagePress, then open the **ImagePress** menu in your WordPress dashboard. The plugin settings and image tools are there to help you get started.
+
+= Can visitors upload their own images? =
+
+Yes. ImagePress includes front-end image uploading so visitors can contribute images without opening the WordPress dashboard. Review your site roles and image settings before inviting visitors to upload.
+
+= Will ImagePress work with my theme? =
+
+ImagePress is designed to work with WordPress themes and uses a responsive layout so galleries adapt to phones, tablets, and desktop screens.
+
+= Can I organize images into separate galleries? =
+
+Yes. You can group images into separate galleries and let visitors filter or sort them, helping people find the images that matter to them.
 
 == Screenshots ==
 
@@ -51,9 +66,15 @@ The level of customization includes colours, fonts, templates, dimensions and sw
 7. ImagePress - Image Gallery settings
 
 == Changelog ==
+= 1.3.3 =
+* SECURITY: Strengthen front-end image editing and AJAX request validation
+* UPDATE: Tested up to WordPress 7.1
+* DOCS: Improve the plugin overview, add FAQs, and add WordPress Plugins and donation links
+
 = 1.3.2 =
-* UPDATE: Tested up to WordPress 7.0
+* UPDATE: Tested up to WordPress 7.1
 * CLEANUP: Removed unused code
+* DOCS: Improve the plugin overview, add FAQs, and add WordPress Plugins and donation links
 
 
 = 1.3.1 =

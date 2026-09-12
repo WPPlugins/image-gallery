@@ -3,7 +3,7 @@
 Plugin Name: ImagePress - Image Gallery
 Plugin URI: https://getbutterfly.com/
 Description: A simple, multi-user WordPress plugin with a list of advanced options for creating beautiful, responsive image gallery plugin with front-end upload.
-Version: 1.3.2
+Version: 1.3.3
 Author: Ciprian Popescu
 Author URI: https://getbutterfly.com
 License: GPLv3
@@ -33,7 +33,7 @@ if ( ! function_exists( 'add_filter' ) ) {
     exit();
 }
 
-define( 'IP_PLUGIN_VERSION', '1.3.2' );
+define( 'IP_PLUGIN_VERSION', '1.3.3' );
 define( 'IP_PLUGIN_URL', WP_PLUGIN_URL . '/' . dirname( plugin_basename( __FILE__ ) ) );
 define( 'IP_PLUGIN_PATH', WP_PLUGIN_DIR . '/' . dirname( plugin_basename( __FILE__ ) ) );
 define( 'IP_PLUGIN_FILE_PATH', WP_PLUGIN_DIR . '/' . plugin_basename( __FILE__ ) );
