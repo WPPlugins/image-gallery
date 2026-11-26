@@ -1,9 +1,11 @@
 <?php
 /*
-Plugin Name: ImagePress - Image Gallery
+Plugin Name: ImagePress – Front-End Photo Uploads & Member Galleries
 Plugin URI: https://getbutterfly.com/
-Description: A simple, multi-user WordPress plugin with a list of advanced options for creating beautiful, responsive image gallery plugin with front-end upload.
-Version: 1.3.3
+Description: Let members upload photos from the front end, moderate them, and show them in responsive galleries.
+Version: 1.4.1
+Requires at least: 6.3
+Requires PHP: 7.0
 Author: Ciprian Popescu
 Author URI: https://getbutterfly.com
 License: GPLv3
@@ -33,7 +35,7 @@ if ( ! function_exists( 'add_filter' ) ) {
     exit();
 }
 
-define( 'IP_PLUGIN_VERSION', '1.3.3' );
+define( 'IP_PLUGIN_VERSION', '1.4.1' );
 define( 'IP_PLUGIN_URL', WP_PLUGIN_URL . '/' . dirname( plugin_basename( __FILE__ ) ) );
 define( 'IP_PLUGIN_PATH', WP_PLUGIN_DIR . '/' . dirname( plugin_basename( __FILE__ ) ) );
 define( 'IP_PLUGIN_FILE_PATH', WP_PLUGIN_DIR . '/' . plugin_basename( __FILE__ ) );
@@ -192,11 +194,15 @@ function imagepress_add( $atts ) {
 
     global $wpdb, $current_user;
 
+    imagepress_enqueue_assets();
+
     $out = '';
 
     $ip_moderate = (int) get_imagepress_option( 'ip_moderate' );
 
-    if ( isset( $_POST['imagepress_upload_image_form_submitted'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['imagepress_upload_image_form_submitted'] ) ), 'imagepress_upload_image_form' ) ) {
+    $can_upload = (int) get_imagepress_option( 'ip_registration' ) === 1 || is_user_logged_in();
+
+    if ( $can_upload && isset( $_POST['imagepress_upload_image_form_submitted'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['imagepress_upload_image_form_submitted'] ) ), 'imagepress_upload_image_form' ) ) {
         $ip_status = ( $ip_moderate === 0 ) ? 'pending' : 'publish';
 
         $ip_image_author  = $current_user->ID;
@@ -208,7 +214,7 @@ function imagepress_add( $atts ) {
 
         $user_image_data = [
             'post_title'   => $ip_image_caption,
-            'post_content' => sanitize_text_field( wp_unslash( $_POST['imagepress_image_description'] ) ),
+            'post_content' => sanitize_text_field( wp_unslash( $_POST['imagepress_image_description'] ?? '' ) ),
             'post_status'  => $ip_status,
             'post_author'  => $ip_image_author,
             'post_type'    => get_imagepress_option( 'ip_slug' ),
@@ -218,6 +224,17 @@ function imagepress_add( $atts ) {
         $notification_email   = get_imagepress_option( 'ip_notification_email' );
         $notification_subject = __( 'New image uploaded!', 'image-gallery' ) . ' | ' . get_bloginfo( 'name' );
         $notification_message = __( 'New image uploaded!', 'image-gallery' ) . ' | ' . get_bloginfo( 'name' );
+
+        $upload_limit = (int) get_the_author_meta( 'ip_upload_limit', $current_user->ID ) ?: (int) get_imagepress_option( 'ip_global_upload_limit' );
+        $over_limit   = is_user_logged_in() && $upload_limit > 0 && (int) cinnamon_count_user_posts_by_type( $current_user->ID ) >= $upload_limit;
+
+        if ( $over_limit || ! imagepress_is_valid_image_upload( 'imagepress_image_file', (int) get_imagepress_option( 'ip_upload_size' ) ) ) {
+            return '<p class="message noir-error" role="alert">' . esc_html( $over_limit ? get_imagepress_option( 'ip_global_upload_limit_message' ) : __( 'Please upload a JPEG, PNG, GIF, WebP, AVIF or HEIC image within the size limit.', 'image-gallery' ) ) . '</p>' . imagepress_get_upload_image_form( '', '', '', $category );
+        }
+
+        if ( imagepress_is_spam_upload() ) {
+            return '<p class="message noir-error" role="alert">' . esc_html__( 'Too many uploads from your connection. Please try again later.', 'image-gallery' ) . '</p>';
+        }
 
         if ( ! empty( $_FILES['imagepress_image_file'] ) ) {
             $post_id = wp_insert_post( $user_image_data );
@@ -289,11 +306,19 @@ add_filter( 'jpeg_quality', 'imagepress_jpeg_quality', 10, 2 );
 
 
 function imagepress_process_image( $file, $post_id, $feature = 1 ) {
+    if ( ! imagepress_is_valid_image_upload( $file, (int) get_imagepress_option( 'ip_upload_size' ) ) ) {
+        return 0;
+    }
+
     require_once ABSPATH . 'wp-admin/includes/image.php';
     require_once ABSPATH . 'wp-admin/includes/file.php';
     require_once ABSPATH . 'wp-admin/includes/media.php';
 
     $attachment_id = media_handle_upload( $file, $post_id );
+
+    if ( is_wp_error( $attachment_id ) ) {
+        return 0;
+    }
 
     if ( (int) $feature === 1 ) {
         set_post_thumbnail( $post_id, $attachment_id );
@@ -340,19 +365,19 @@ function imagepress_get_upload_image_form( $imagepress_image_caption, $imagepres
     $out = '<div class="ip-uploader" id="fileuploads" data-user-uploads="' . $user_uploads . '" data-upload-limit="' . $ip_upload_limit . '">
         <form id="imagepress_upload_image_form" method="post" action="" enctype="multipart/form-data" class="imagepress-form imagepress-upload-form">';
 
-            $out .= wp_nonce_field( 'imagepress_upload_image_form', 'imagepress_upload_image_form_submitted', true, false );
+            $out .= wp_nonce_field( 'imagepress_upload_image_form', 'imagepress_upload_image_form_submitted', true, false ) . imagepress_honeypot_field();
 
     if ( ! empty( $ip_caption_label ) ) {
         $out .= '<p>
-                    <label>' . $ip_caption_label . '</label>
-                    <input type="text" id="imagepress_image_caption" name="imagepress_image_caption" placeholder="' . $ip_caption_label . '" required>
+                    <label for="imagepress_image_caption">' . esc_html( $ip_caption_label ) . '</label>
+                    <input type="text" id="imagepress_image_caption" name="imagepress_image_caption" placeholder="' . esc_attr( $ip_caption_label ) . '" required>
                 </p>';
     }
 
     if ( ! empty( $ip_description_label ) ) {
         $out .= '<p>
-                    <label>' . get_imagepress_option( 'ip_description_label' ) . '</label>
-                    <textarea id="imagepress_image_description" name="imagepress_image_description" placeholder="' . get_imagepress_option( 'ip_description_label' ) . '" rows="6"></textarea>
+                    <label for="imagepress_image_description">' . esc_html( $ip_description_label ) . '</label>
+                    <textarea id="imagepress_image_description" name="imagepress_image_description" placeholder="' . esc_attr( $ip_description_label ) . '" rows="6"></textarea>
                 </p>';
     }
 
@@ -443,39 +468,42 @@ function ip_enqueue_color_picker() {
 add_action( 'wp_enqueue_scripts', 'ip_enqueue_scripts' );
 
 function ip_enqueue_scripts() {
-    wp_enqueue_style( 'ip-bootstrap', plugins_url( 'css/ip-bootstrap.css', __FILE__ ), [], IP_PLUGIN_VERSION );
-
-    $grid_ui = 'basic';
-
-    if ( (string) get_imagepress_option( 'ip_grid_ui' ) === 'masonry' ) {
-        wp_enqueue_script( 'masonry' );
-        $grid_ui = 'masonry'; // jQuery Masonry
-    } elseif ( (string) get_imagepress_option( 'ip_grid_ui' ) === 'default' ) {
-        $grid_ui = 'default'; // jQuery equalHeight
-    }
-
-    wp_enqueue_style( 'akaricons', plugins_url( 'css/akar-icons/css/akar-icons.css', __FILE__ ), [], '1.1.0' );
-
-    wp_enqueue_script( 'ipjs-main', plugins_url( 'js/jquery.main.js', __FILE__ ), [ 'jquery', 'jquery-ui-core', 'jquery-ui-sortable' ], IP_PLUGIN_VERSION, true );
+    wp_register_style( 'ip-bootstrap', plugins_url( 'css/ip-bootstrap.css', __FILE__ ), [], IP_PLUGIN_VERSION );
+    wp_register_style( 'akaricons', plugins_url( 'css/akar-icons/css/akar-icons.css', __FILE__ ), [], '1.1.0' );
+    wp_register_script(
+        'ipjs-main',
+        plugins_url( 'js/imagepress.js', __FILE__ ),
+        [],
+        IP_PLUGIN_VERSION,
+        [
+            'in_footer' => true,
+            'strategy'  => 'defer',
+        ]
+    );
     wp_localize_script(
         'ipjs-main',
         'ipAjaxVar',
         [
-            'imagesperpage'                  => get_imagepress_option( 'ip_ipp' ),
             'processing_error'               => __( 'There was a problem processing your request.', 'image-gallery' ),
-            'logged_in'                      => is_user_logged_in() ? 'true' : 'false',
             'ajaxurl'                        => admin_url( 'admin-ajax.php' ),
             'nonce'                          => wp_create_nonce( 'ajax-nonce' ),
-            'ip_url'                         => IP_PLUGIN_URL,
-            'grid_ui'                        => $grid_ui,
-
             'ip_global_upload_limit_message' => get_imagepress_option( 'ip_global_upload_limit_message' ),
-
             'swal_confirm_operation'         => __( "Are you sure? You won't be able to revert this!", 'image-gallery' ),
-            'swal_confirm_button'            => __( 'Yes', 'image-gallery' ),
-            'swal_cancel_button'             => __( 'No', 'image-gallery' ),
         ]
     );
+
+    $post = get_post();
+
+    // Enqueue in <head> when we can tell the page needs it; shortcodes in widgets/templates enqueue late.
+    if ( is_singular( get_imagepress_option( 'ip_slug' ) ) || ( $post && ( has_shortcode( $post->post_content, 'imagepress-add' ) || has_shortcode( $post->post_content, 'imagepress-loop' ) ) ) ) {
+        imagepress_enqueue_assets();
+    }
+}
+
+function imagepress_enqueue_assets() {
+    wp_enqueue_style( 'ip-bootstrap' );
+    wp_enqueue_style( 'akaricons' );
+    wp_enqueue_script( 'ipjs-main' );
 }
 // end
 

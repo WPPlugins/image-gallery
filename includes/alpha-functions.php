@@ -121,6 +121,8 @@ function imagepress_loop( $atts ) {
     $out     = '';
     $ip_slug = (string) get_imagepress_option( 'ip_slug' );
 
+    imagepress_enqueue_assets();
+
     if ( (string) trim( $filters ) === 'yes' ) {
         $out .= imagepress_get_discover_filters();
     }
@@ -267,9 +269,11 @@ function imagepress_loop( $atts ) {
     $ip_query = new WP_Query( $args1 );
 
     // Image box appearance
-    $ip_box_ui = (string) get_imagepress_option( 'ip_box_ui' );
+    $ip_box_ui  = sanitize_html_class( (string) get_imagepress_option( 'ip_box_ui' ) );
+    $ip_grid_ui = sanitize_html_class( (string) get_imagepress_option( 'ip_grid_ui' ) );
+    $ip_columns = max( 1, (int) ( $columns !== '' ? $columns : get_imagepress_option( 'ip_ipw' ) ) );
 
-    $out .= '<div id="ip-boxes" class="ip-box-container ip-box-container-' . $ip_box_ui . '">';
+    $out .= '<div id="ip-boxes" class="ip-box-container ip-box-container-' . $ip_box_ui . ' ip-grid-' . $ip_grid_ui . '" style="--ip-columns: ' . $ip_columns . '">';
     if ( $ip_query->have_posts() ) {
         while ( $ip_query->have_posts() ) {
             $ip_query->the_post();

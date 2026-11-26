@@ -175,7 +175,7 @@ function ip_editor() {
 
                 $out .= '<p>
                     <label for="post_title">' . __( 'Title', 'image-gallery' ) . '</label><br>
-                    <input type="text" id="post_title" name="post_title" value="' . get_the_title( $edit_id ) . '">
+                    <input type="text" id="post_title" name="post_title" value="' . esc_attr( get_the_title( $edit_id ) ) . '">
                 </p>
                 <p>
                     <label for="postcontent">' . __( 'Description', 'image-gallery' ) . '</label><br>
@@ -209,6 +209,106 @@ function ip_editor() {
 
         return $out;
     }
+}
+
+/*
+ * Shared with ImagePress PRO (keep both copies identical apart from the text domain).
+ */
+
+/**
+ * Admin shortcode generator for [imagepress-add] and [imagepress-loop].
+ */
+function imagepress_shortcode_generator() {
+    $categories = get_terms(
+        [
+            'taxonomy'   => 'imagepress_image_category',
+            'hide_empty' => false,
+        ]
+    );
+    $options    = '<option value="">' . esc_html__( 'All categories', 'image-gallery' ) . '</option>';
+
+    foreach ( is_array( $categories ) ? $categories : [] as $term ) {
+        $options .= '<option value="' . esc_attr( $term->slug ) . '">' . esc_html( $term->name ) . '</option>';
+    }
+
+    return '<h2>' . esc_html__( 'Shortcode Generator', 'image-gallery' ) . '</h2>
+    <form id="ip-generator">
+        <table class="form-table" role="presentation">
+            <tr><th scope="row"><label for="ip-gen-type">' . esc_html__( 'Show', 'image-gallery' ) . '</label></th><td><select id="ip-gen-type" name="type"><option value="imagepress-loop">' . esc_html__( 'Image gallery', 'image-gallery' ) . '</option><option value="imagepress-add">' . esc_html__( 'Upload form', 'image-gallery' ) . '</option></select></td></tr>
+            <tr><th scope="row"><label for="ip-gen-category">' . esc_html__( 'Category', 'image-gallery' ) . '</label></th><td><select id="ip-gen-category" name="category">' . $options . '</select><p class="description">' . esc_html__( 'For the upload form, this fixes (and hides) the category.', 'image-gallery' ) . '</p></td></tr>
+            <tr class="ip-gen-loop"><th scope="row"><label for="ip-gen-user">' . esc_html__( 'User ID', 'image-gallery' ) . '</label></th><td><input type="number" min="0" id="ip-gen-user" name="user" class="small-text"></td></tr>
+            <tr class="ip-gen-loop"><th scope="row"><label for="ip-gen-count">' . esc_html__( 'Number of images', 'image-gallery' ) . '</label></th><td><input type="number" min="0" id="ip-gen-count" name="count" class="small-text"><p class="description">' . esc_html__( 'Leave empty for all images with pagination.', 'image-gallery' ) . '</p></td></tr>
+            <tr class="ip-gen-loop"><th scope="row"><label for="ip-gen-columns">' . esc_html__( 'Columns', 'image-gallery' ) . '</label></th><td><input type="number" min="1" max="12" id="ip-gen-columns" name="columns" class="small-text"></td></tr>
+            <tr class="ip-gen-loop"><th scope="row"><label for="ip-gen-sort">' . esc_html__( 'Sort by', 'image-gallery' ) . '</label></th><td><select id="ip-gen-sort" name="sort"><option value="">' . esc_html__( 'Default', 'image-gallery' ) . '</option><option value="views">' . esc_html__( 'Views', 'image-gallery' ) . '</option></select></td></tr>
+            <tr class="ip-gen-loop"><th scope="row">' . esc_html__( 'Filters', 'image-gallery' ) . '</th><td><label><input type="checkbox" name="filters" value="yes"> ' . esc_html__( 'Show sort and filter controls', 'image-gallery' ) . '</label></td></tr>
+            <tr><th scope="row"><label for="ip-gen-output">' . esc_html__( 'Shortcode', 'image-gallery' ) . '</label></th><td><input type="text" id="ip-gen-output" class="large-text code" readonly><p><button type="button" class="button button-primary" id="ip-gen-copy">' . esc_html__( 'Copy shortcode', 'image-gallery' ) . '</button> <span id="ip-gen-status" role="status"></span></p></td></tr>
+        </table>
+    </form>
+    <script type="module">
+        const form = document.getElementById("ip-generator");
+        const output = document.getElementById("ip-gen-output");
+
+        const build = () => {
+            const data = new FormData(form);
+            const type = data.get("type");
+            const keys = type === "imagepress-add" ? ["category"] : ["category", "user", "count", "columns", "sort", "filters"];
+
+            form.querySelectorAll(".ip-gen-loop").forEach((row) => { row.hidden = type === "imagepress-add"; });
+            output.value = `[${type}${keys.filter((key) => data.get(key)).map((key) => ` ${key}="${data.get(key)}"`).join("")}]`;
+        };
+
+        form.addEventListener("input", build);
+        build();
+
+        document.getElementById("ip-gen-copy").addEventListener("click", async () => {
+            await navigator.clipboard.writeText(output.value);
+            document.getElementById("ip-gen-status").textContent = "' . esc_js( __( 'Copied!', 'image-gallery' ) ) . '";
+        });
+    </script>';
+}
+
+/**
+ * Honeypot field: hidden from people and assistive tech, filled in by most bots.
+ */
+function imagepress_honeypot_field() {
+    return '<p class="ip-hp" aria-hidden="true" style="position:absolute;left:-9999px"><label for="ip_website">Website</label><input type="text" id="ip_website" name="ip_website" tabindex="-1" autocomplete="off"></p>';
+}
+
+/**
+ * Honeypot and per-IP rate limit (filter `imagepress_rate_limit`, default 20 uploads per hour).
+ */
+function imagepress_is_spam_upload() {
+    if ( ! empty( $_POST['ip_website'] ) ) {
+        return true;
+    }
+
+    $ip    = isset( $_SERVER['REMOTE_ADDR'] ) ? (string) filter_var( wp_unslash( $_SERVER['REMOTE_ADDR'] ), FILTER_VALIDATE_IP ) : '';
+    $key   = 'imagepress_rate_' . md5( $ip . wp_salt() );
+    $count = (int) get_transient( $key );
+
+    if ( $count >= (int) apply_filters( 'imagepress_rate_limit', 20 ) ) {
+        return true;
+    }
+
+    set_transient( $key, $count + 1, HOUR_IN_SECONDS );
+
+    return false;
+}
+
+function imagepress_is_valid_image_upload( $field, $max_kb ) {
+    $file = $_FILES[ $field ] ?? null;
+
+    if ( ! is_array( $file ) || (int) ( $file['error'] ?? UPLOAD_ERR_NO_FILE ) !== UPLOAD_ERR_OK || ! is_uploaded_file( $file['tmp_name'] ) ) {
+        return false;
+    }
+
+    if ( $max_kb > 0 && (int) $file['size'] > $max_kb * 1024 ) {
+        return false;
+    }
+
+    $check = wp_check_filetype_and_ext( $file['tmp_name'], $file['name'] );
+
+    return in_array( $check['type'], [ 'image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/avif', 'image/heic' ], true );
 }
 
 // ip_editor() related actions
@@ -474,20 +574,6 @@ function ip_get_user_role() {
 }
 
 
-function imagepress_order_list() {
-    foreach ( $_POST['listItem'] as $position => $item ) {
-        $post_data = [
-            'ID'         => intval( $item ),
-            'menu_order' => intval( $position ),
-        ];
-
-        wp_update_post( $post_data );
-    }
-}
-add_action( 'wp_ajax_imagepress_list_update_order', 'imagepress_order_list' );
-add_action( 'wp_ajax_nopriv_imagepress_list_update_order', 'imagepress_order_list' );
-
-
 
 /*
  * Refactoring of option management functions.
@@ -529,7 +615,6 @@ function ip_render_grid_element( $element_id ) {
     $get_imagepress_meta   = get_imagepress_option( 'ip_meta_optional' );
     $get_imagepress_views  = get_imagepress_option( 'ip_views_optional' );
     $get_ip_comments       = get_imagepress_option( 'ip_comments' );
-    $ip_ipw                = get_imagepress_option( 'ip_ipw' );
     $size                  = get_imagepress_option( 'ip_image_size' );
 
     if ( $ip_click_behaviour === 'media' ) {
@@ -573,8 +658,8 @@ function ip_render_grid_element( $element_id ) {
 
     $image_attributes = wp_get_attachment_image_src( $post_thumbnail_id, $size );
 
-    $out .= '<div class="ip_box ip_box_' . $element_id . '" style="width: ' . ( 100 / $ip_ipw ) . '%;">
-        <a href="' . $ip_image_link . '" data-taxonomy="' . wp_strip_all_tags( get_the_term_list( $element_id, 'imagepress_image_category', '', ', ', '' ) ) . '" data-src="' . $image_attributes[0] . '" title="' . get_the_title( $element_id ) . '"><img src="' . $image_attributes[0] . '" alt="' . get_the_title( $element_id ) . '"></a>
+    $out .= '<div class="ip_box ip_box_' . $element_id . '">
+        <a href="' . esc_url( $ip_image_link ) . '" data-taxonomy="' . esc_attr( wp_strip_all_tags( get_the_term_list( $element_id, 'imagepress_image_category', '', ', ', '' ) ) ) . '" data-src="' . esc_url( $image_attributes[0] ?? '' ) . '"><img src="' . esc_url( $image_attributes[0] ?? '' ) . '" alt="' . esc_attr( get_the_title( $element_id ) ) . '" loading="lazy" decoding="async"></a>
         <div class="ip_box_top">' . $ip_title_optional . $ip_author_optional . $ip_meta_optional . '</div>
         <div class="ip_box_bottom">' . $ip_views_optional . $ip_comments . '</div>
     </div>';

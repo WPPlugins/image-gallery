@@ -17,10 +17,13 @@ function imagepress_admin_page() {
 
             <a href="<?php echo esc_attr( $section ); ?>label_tab" class="nav-tab <?php echo $tab === 'label_tab' ? 'nav-tab-active' : ''; ?>"><?php esc_html_e( 'Labels', 'image-gallery' ); ?></a>
             <a href="<?php echo esc_attr( $section ); ?>upload_tab" class="nav-tab <?php echo $tab === 'upload_tab' ? 'nav-tab-active' : ''; ?>"><?php esc_html_e( 'Upload', 'image-gallery' ); ?></a>
+            <a href="<?php echo esc_attr( $section ); ?>generator_tab" class="nav-tab <?php echo $tab === 'generator_tab' ? 'nav-tab-active' : ''; ?>"><?php esc_html_e( 'Shortcode Generator', 'image-gallery' ); ?></a>
         </h2>
 
         <?php
-        if ( $tab === 'dashboard_tab' ) {
+        if ( $tab === 'generator_tab' ) {
+            echo imagepress_shortcode_generator(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside.
+        } elseif ( $tab === 'dashboard_tab' ) {
             global $wpdb;
 
             // Get the WP built-in version
@@ -188,13 +191,13 @@ function imagepress_admin_page() {
                                     if ( (string) get_imagepress_option( 'ip_grid_ui' ) === 'default' ) {
                                         echo ' selected';}
                                     ?>
-                                    >Default (equal height containers)</option>
+                                    >Default (equal height rows)</option>
                                     <option value="masonry"
                                     <?php
                                     if ( (string) get_imagepress_option( 'ip_grid_ui' ) === 'masonry' ) {
                                         echo ' selected';}
                                     ?>
-                                    >Masonry</option>
+                                    >Masonry (CSS columns)</option>
                                 </select>
                             </td>
                         </tr>

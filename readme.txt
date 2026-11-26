@@ -1,16 +1,16 @@
-﻿=== ImagePress - Image Gallery ===
+﻿=== ImagePress – Front-End Photo Uploads & Member Galleries ===
 Contributors: butterflymedia
 Donate link: https://buymeacoffee.com/wolffe
 Website: https://getbutterfly.com/
-Tags: image gallery, photo gallery, image, photo, gallery
-Requires at least: 4.9
-Tested up to: 7.1
-Stable tag: 1.3.3
+Tags: user submitted, frontend upload, member gallery, photo community, gallery
+Requires at least: 6.3
+Tested up to: 7.2
+Stable tag: 1.4.1
 Requires PHP: 7.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
-Create a welcoming, responsive image gallery where visitors can share photos and build their own collections.
+For communities, clubs and photographers: let members upload photos from the front end, moderate them, and show them in responsive galleries.
 
 == Description ==
 
@@ -20,16 +20,32 @@ Use it for member galleries, photography communities, portfolios, or any site wh
 
 ImagePress includes:
 
-* Front-end image uploading and editing
-* Separate, sortable, and filterable galleries
+* Front-end image uploading and editing, with drag and drop
+* Moderation queue and email notifications
+* Upload limits per user, spam protection (honeypot and rate limit) and server-side file checks
+* Separate, sortable, and filterable galleries in a CSS grid or masonry layout (no jQuery)
+* A shortcode generator in Settings
 * Author profiles and portfolios
 * A responsive layout that works with your WordPress theme
+
+Phone photos just work: WordPress 7.1 converts HEIC and AVIF images in the browser before they are uploaded.
 
 Explore more [WordPress Plugins](https://getbutterfly.com/wordpress-plugins/).
 
 Check out the [ImagePress PRO edition](https://getbutterfly.com/wordpress-plugins/imagepress/ "ImagePress - Image Gallery Demo") for advanced image variants, detail shots, progress shots, and front-end account features.
 
 View a [free demo](https://vault80.com/highlights/imagepress-image-gallery-demo-free/) or learn about [ImagePress PRO](https://getbutterfly.com/wordpress-plugins/imagepress/).
+
+If ImagePress has helped your site, please [leave a review on WordPress.org](https://wordpress.org/support/plugin/image-gallery/reviews/#new-post).
+
+### From the same author
+
+* [Lighthouse - WordPress Performance & Speed Optimization Plugin](https://getbutterfly.com/wordpress-plugins/lighthouse/)
+* [ImagePress - WordPress Image Gallery & Community Photo Plugin](https://getbutterfly.com/wordpress-plugins/imagepress/)
+* [eCards - WordPress eCard Plugin with Email Designer](https://getbutterfly.com/wordpress-plugins/wordpress-ecards-plugin/)
+* [Repeater for Gravity Forms - Repeater Field Add-on](https://getbutterfly.com/wordpress-plugins/gravity-forms-repeater-plugin/)
+* [Fixtures & Results - WordPress Sports League & GAA Club Plugin](https://getbutterfly.com/wordpress-plugins/fixtures-and-results/)
+* [WP Google Consent Platform (GCP)](https://getbutterfly.com/wordpress-plugins/wp-gcp-a-wordpress-plugin-for-google-consent-mode-v2/)
 
 == Installation ==
 
@@ -66,6 +82,19 @@ Yes. You can group images into separate galleries and let visitors filter or sor
 7. ImagePress - Image Gallery settings
 
 == Changelog ==
+= 1.4.1 =
+* UPDATE: Tested up to WordPress 7.2
+
+= 1.4.0 =
+* SECURITY: Server-side image type and size checks on upload; upload login and quota settings are enforced on the server
+* SECURITY: Remove an unused AJAX action that let anyone change the order of posts
+* SECURITY: Escape image titles and URLs in galleries and the editor
+* FEATURE: Honeypot field and per-visitor upload rate limit (20 per hour, `imagepress_rate_limit` filter)
+* FEATURE: Shortcode generator in Settings
+* PERFORMANCE: CSS grid and CSS columns replace jQuery Masonry and the equal-height script; no jQuery or jQuery UI on the front end; scripts and styles only load on pages that use ImagePress
+* ACCESSIBILITY: Labels on the upload form fields; native confirmation dialog
+* UPDATE: Requires WordPress 6.3
+
 = 1.3.3 =
 * SECURITY: Strengthen front-end image editing and AJAX request validation
 * UPDATE: Tested up to WordPress 7.1
@@ -182,3 +211,4 @@ Yes. You can group images into separate galleries and let visitors filter or sor
 
 = 0.8 =
 * First release
+
