@@ -196,14 +196,23 @@ function imagepress_loop( $atts ) {
         $args1['meta_query'] = $field_query;
     }
 
-    // Most liked images
-    if ( (string) $sort !== 'no' ) {
+    // Most viewed images; images with no views yet are listed last instead of being left out
+    if ( (string) $sort === 'views' ) {
         $args1['meta_query'] = [
-            'key' => '_like_count',
+            'relation'    => 'OR',
+            'ip_views'    => [
+                'key'  => 'post_views_count',
+                'type' => 'NUMERIC',
+            ],
+            'ip_no_views' => [
+                'key'     => 'post_views_count',
+                'compare' => 'NOT EXISTS',
+            ],
         ];
-        $args1['meta_key']   = '_like_count';
-        $args1['orderby']    = 'meta_value_num';
-        $args1['order']      = 'DESC';
+        $args1['orderby']    = [
+            'ip_views' => 'DESC',
+            'date'     => 'DESC',
+        ];
     }
 
     if ( isset( $_GET['sort'] ) || isset( $_GET['range'] ) ) {
@@ -226,7 +235,7 @@ function imagepress_loop( $atts ) {
             $args1['order']      = 'DESC';
         } elseif ( $sort == 'comments' ) {
             $args1['orderby'] = 'comment_count';
-            $args1['orderby'] = 'DESC';
+            $args1['order']   = 'DESC';
         } elseif ( $sort == 'newest' ) {
             $args1['orderby'] = 'date';
             $args1['order']   = 'DESC';

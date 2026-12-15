@@ -82,7 +82,7 @@ function imagepress_admin_page() {
                 <code>[imagepress-loop user="7"]</code> - filter images by user ID.<br>
                 <code>[imagepress-loop count="4"]</code> - display a specific number of images.<br>
                 <code>[imagepress-loop filters="yes"]</code> - display all images with filters/sorters.<br>
-                <code>[imagepress-loop sort="views" count="10"]</code> - display images sorted by likes.<br>
+                <code>[imagepress-loop sort="views" count="10"]</code> - display the 10 most viewed images.<br>
                 <code>[imagepress-loop category="landscapes"]</code> - display all images in a specific category. Use the category <b>slug</b>.<br>
             </p>';
             ?>

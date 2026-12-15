@@ -2,10 +2,10 @@
 Contributors: butterflymedia
 Donate link: https://buymeacoffee.com/wolffe
 Website: https://getbutterfly.com/
-Tags: user submitted, frontend upload, member gallery, photo community, gallery
+Tags: user submitted, frontend upload, photo contest, image upload, gallery
 Requires at least: 6.3
 Tested up to: 7.2
-Stable tag: 1.4.1
+Stable tag: 1.5.0
 Requires PHP: 7.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
@@ -14,74 +14,121 @@ For communities, clubs and photographers: let members upload photos from the fro
 
 == Description ==
 
-ImagePress is a WordPress image gallery plugin for sites that want to collect and display community photos. Visitors can upload images, add a short description, and organize their work into galleries.
+ImagePress lets your visitors and members upload photos from the front end of your site, then shows them in a responsive gallery. No dashboard access needed: people pick a photo, add a caption and a category, and submit. You review the upload, approve it, and it appears in the gallery.
 
-Use it for member galleries, photography communities, portfolios, or any site where people should be able to share images from the front end.
+Use it for:
 
-ImagePress includes:
+* **Photo contests and competitions**: collect entries through an upload form, moderate them, and show them in a gallery. Each photo is a regular WordPress post, so any voting, rating or "like" plugin that works with posts works with ImagePress
+* **User-submitted photos and user-generated content**: let your audience share their pictures on your site
+* **Camera clubs and photography communities**: member galleries, author profiles and portfolios
+* **Clubs, schools, charities and events**: collect photos from members, parents or attendees in one place
+* **Client and customer uploads**: before and after photos, product photos, project photos
 
-* Front-end image uploading and editing, with drag and drop
-* Moderation queue and email notifications
-* Upload limits per user, spam protection (honeypot and rate limit) and server-side file checks
-* Separate, sortable, and filterable galleries in a CSS grid or masonry layout (no jQuery)
-* A shortcode generator in Settings
+### Features
+
+* Front-end photo upload form, with drag and drop
+* Two blocks, **ImagePress Gallery** and **ImagePress Upload Form**, with all options in the block sidebar (WordPress 7.0+), plus shortcodes for any editor, widget or template
+* Moderation queue, with email notifications for new, approved and rejected photos
+* Optional terms and conditions checkbox on the upload form
+* Upload limits per user and site-wide, spam protection (honeypot and rate limit) and server-side file checks
+* Image categories, with filters and sorting on the gallery
+* CSS grid or masonry layout, columns and images per page set per gallery
 * Author profiles and portfolios
-* A responsive layout that works with your WordPress theme
+* Lightweight: no jQuery on the front end, and scripts and styles load only on pages that use ImagePress
+* Works with your theme, on phones, tablets and desktops
 
 Phone photos just work: WordPress 7.1 converts HEIC and AVIF images in the browser before they are uploaded.
 
-Explore more [WordPress Plugins](https://getbutterfly.com/wordpress-plugins/).
+### Getting started
 
-Check out the [ImagePress PRO edition](https://getbutterfly.com/wordpress-plugins/imagepress/ "ImagePress - Image Gallery Demo") for advanced image variants, detail shots, progress shots, and front-end account features.
+1. Install and activate ImagePress
+2. Create a page called "Submit a photo" and add the **ImagePress Upload Form** block (or the `[imagepress-add]` shortcode)
+3. Create a page called "Gallery" and add the **ImagePress Gallery** block (or the `[imagepress-loop]` shortcode)
+4. Go to **ImagePress → ImagePress Settings** to turn on moderation, require registration, set upload limits and change the form labels
 
-View a [free demo](https://vault80.com/highlights/imagepress-image-gallery-demo-free/) or learn about [ImagePress PRO](https://getbutterfly.com/wordpress-plugins/imagepress/).
+The **Shortcode Generator** tab in the settings builds a shortcode for you.
+
+### ImagePress PRO
+
+[ImagePress PRO](https://getbutterfly.com/wordpress-plugins/imagepress/) adds likes, collections, awards, user following, notifications, bulk uploads, detail and progress shots, and front-end account features. View the [demo](https://getbutterfly.com/wordpress-plugins/imagepress/).
 
 If ImagePress has helped your site, please [leave a review on WordPress.org](https://wordpress.org/support/plugin/image-gallery/reviews/#new-post).
 
 ### From the same author
 
 * [Lighthouse - WordPress Performance & Speed Optimization Plugin](https://getbutterfly.com/wordpress-plugins/lighthouse/)
-* [ImagePress - WordPress Image Gallery & Community Photo Plugin](https://getbutterfly.com/wordpress-plugins/imagepress/)
 * [eCards - WordPress eCard Plugin with Email Designer](https://getbutterfly.com/wordpress-plugins/wordpress-ecards-plugin/)
 * [Repeater for Gravity Forms - Repeater Field Add-on](https://getbutterfly.com/wordpress-plugins/gravity-forms-repeater-plugin/)
 * [Fixtures & Results - WordPress Sports League & GAA Club Plugin](https://getbutterfly.com/wordpress-plugins/fixtures-and-results/)
 * [WP Google Consent Platform (GCP)](https://getbutterfly.com/wordpress-plugins/wp-gcp-a-wordpress-plugin-for-google-consent-mode-v2/)
 
+Explore more [WordPress Plugins](https://getbutterfly.com/wordpress-plugins/).
+
 == Installation ==
 
-1. Upload `/image-gallery/` to the `/wp-content/plugins/` directory
-2. Activate the plugin through the 'Plugins' menu in wordpress
-3. Check the ImagePress menu item for images and settings
+1. Upload `/image-gallery/` to the `/wp-content/plugins/` directory, or install it from **Plugins → Add New**
+2. Activate the plugin through the **Plugins** menu in WordPress
+3. Add the **ImagePress Upload Form** and **ImagePress Gallery** blocks to your pages (see "Getting started" above)
 
 == Frequently Asked Questions ==
 
 = How do I create my first gallery? =
 
-Install and activate ImagePress, then open the **ImagePress** menu in your WordPress dashboard. The plugin settings and image tools are there to help you get started.
+Create a page and add the **ImagePress Gallery** block, or the `[imagepress-loop]` shortcode. Add the **ImagePress Upload Form** block, or the `[imagepress-add]` shortcode, to another page so people can submit photos. Uploaded photos appear in the gallery once they are approved (or straight away if moderation is off).
 
-= Can visitors upload their own images? =
+= Can I run a photo contest with ImagePress? =
 
-Yes. ImagePress includes front-end image uploading so visitors can contribute images without opening the WordPress dashboard. Review your site roles and image settings before inviting visitors to upload.
+Yes. Add the upload form to a contest page, turn on moderation, and optionally turn on the terms and conditions checkbox for your contest rules. Use a category for each contest (the upload form can fix the category, so every entry lands in the right place), and show that category with the gallery block. Each photo is a WordPress post (custom post type), so you can add voting or ratings with any voting plugin that supports custom post types.
+
+= Can visitors upload photos without an account? =
+
+Yes. In **ImagePress Settings → Settings**, choose whether uploads need a registered, logged-in user. With registration off, anyone can upload; the honeypot, the rate limit (20 uploads per hour per visitor) and moderation keep spam out.
+
+= How do I moderate uploads? =
+
+Turn on **Image moderation** in the settings. New photos are saved as pending and you get an email. Approve them from **ImagePress → All images**. Authors can get an email when their photo is approved or rejected.
+
+= Can I limit how many photos each person uploads? =
+
+Yes. Set a site-wide limit in **ImagePress Settings → Upload**, or a limit for one user in their profile. You can also set the maximum file size.
+
+= Can I organize photos into separate galleries? =
+
+Yes. Use image categories, then show one category per gallery block (or `[imagepress-loop category="your-category-slug"]`). Turn on the filters to let visitors search, sort and filter the gallery.
+
+= Which shortcodes are available? =
+
+* `[imagepress-add]`: the upload form
+* `[imagepress-add category="landscapes"]`: the upload form, with a fixed (hidden) category
+* `[imagepress-loop]`: the gallery
+* `[imagepress-loop category="landscapes" count="12" columns="4" filters="yes"]`: one category, 12 images, 4 columns, with filters
+* `[imagepress-loop user="7"]`: photos by one user
+
+= Do the blocks work on older WordPress versions? =
+
+The blocks need WordPress 7.0 or newer. On older versions, use the shortcodes; they have the same options.
 
 = Will ImagePress work with my theme? =
 
-ImagePress is designed to work with WordPress themes and uses a responsive layout so galleries adapt to phones, tablets, and desktop screens.
-
-= Can I organize images into separate galleries? =
-
-Yes. You can group images into separate galleries and let visitors filter or sort them, helping people find the images that matter to them.
+Yes. The gallery and form use your theme's fonts and colours and adapt to phones, tablets and desktops.
 
 == Screenshots ==
 
-1. A full-featured image gallery
-2. An image upload form
-3. Image dashboard
-4. ImagePress - Image Gallery settings
-5. ImagePress - Image Gallery settings
-6. ImagePress - Image Gallery settings
-7. ImagePress - Image Gallery settings
+1. A photo gallery in a CSS grid, with filters, titles, categories, views and comments
+2. The front-end upload form, with drag and drop
+3. Submitted photos in the WordPress dashboard, with thumbnails, authors and categories
+4. General settings: registration, moderation, redirects and email notifications
+5. The grid configurator: layout, thumbnail size, what each image box shows, columns and sorting
+6. Form labels and upload success messages, all editable or translatable
+7. Upload settings: file size, terms and conditions, and per-user and site-wide upload limits
 
 == Changelog ==
+= 1.5.0 =
+* FEATURE: ImagePress Gallery and ImagePress Upload Form blocks, registered in PHP only (no build step); the editor builds the sidebar controls (category, number of images, columns, user, filters) and previews the block with the same code as the shortcodes; needs WordPress 7.0, shortcodes still work everywhere
+* FIX: `[imagepress-loop sort="views"]` showed an empty gallery; it now sorts by views, and images with no views yet are listed last
+* FIX: The "Most comments" gallery filter now sorts by comment count
+* DOCS: New plugin description, use cases (photo contests, user-submitted photos, camera clubs), getting started steps, FAQs and screenshot captions
+
 = 1.4.1 =
 * UPDATE: Tested up to WordPress 7.2
 
@@ -101,10 +148,7 @@ Yes. You can group images into separate galleries and let visitors filter or sor
 * DOCS: Improve the plugin overview, add FAQs, and add WordPress Plugins and donation links
 
 = 1.3.2 =
-* UPDATE: Tested up to WordPress 7.1
 * CLEANUP: Removed unused code
-* DOCS: Improve the plugin overview, add FAQs, and add WordPress Plugins and donation links
-
 
 = 1.3.1 =
 * UPDATE: Update WordPress compatibility

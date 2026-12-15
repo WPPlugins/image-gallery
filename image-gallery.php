@@ -3,7 +3,7 @@
 Plugin Name: ImagePress – Front-End Photo Uploads & Member Galleries
 Plugin URI: https://getbutterfly.com/
 Description: Let members upload photos from the front end, moderate them, and show them in responsive galleries.
-Version: 1.4.1
+Version: 1.5.0
 Requires at least: 6.3
 Requires PHP: 7.0
 Author: Ciprian Popescu
@@ -35,7 +35,7 @@ if ( ! function_exists( 'add_filter' ) ) {
     exit();
 }
 
-define( 'IP_PLUGIN_VERSION', '1.4.1' );
+define( 'IP_PLUGIN_VERSION', '1.5.0' );
 define( 'IP_PLUGIN_URL', WP_PLUGIN_URL . '/' . dirname( plugin_basename( __FILE__ ) ) );
 define( 'IP_PLUGIN_PATH', WP_PLUGIN_DIR . '/' . dirname( plugin_basename( __FILE__ ) ) );
 define( 'IP_PLUGIN_FILE_PATH', WP_PLUGIN_DIR . '/' . plugin_basename( __FILE__ ) );
@@ -58,6 +58,7 @@ require IP_PLUGIN_PATH . '/includes/functions.php';
 require IP_PLUGIN_PATH . '/includes/alpha-functions.php';
 require IP_PLUGIN_PATH . '/includes/cinnamon-users.php';
 require IP_PLUGIN_PATH . '/includes/page-settings.php';
+require IP_PLUGIN_PATH . '/includes/blocks.php';
 
 add_action( 'plugins_loaded', 'imagepress_init' );
 add_action( 'init', 'imagepress_registration' );
@@ -495,7 +496,7 @@ function ip_enqueue_scripts() {
     $post = get_post();
 
     // Enqueue in <head> when we can tell the page needs it; shortcodes in widgets/templates enqueue late.
-    if ( is_singular( get_imagepress_option( 'ip_slug' ) ) || ( $post && ( has_shortcode( $post->post_content, 'imagepress-add' ) || has_shortcode( $post->post_content, 'imagepress-loop' ) ) ) ) {
+    if ( is_singular( get_imagepress_option( 'ip_slug' ) ) || ( $post && ( has_shortcode( $post->post_content, 'imagepress-add' ) || has_shortcode( $post->post_content, 'imagepress-loop' ) || has_block( 'imagepress/gallery', $post ) || has_block( 'imagepress/upload-form', $post ) ) ) ) {
         imagepress_enqueue_assets();
     }
 }
