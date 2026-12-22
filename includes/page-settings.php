@@ -12,8 +12,10 @@ function imagepress_admin_page() {
         ?>
         <h2 class="nav-tab-wrapper ip-nav-tab-wrapper">
             <a href="<?php echo esc_attr( $section ); ?>dashboard_tab" class="nav-tab <?php echo $tab === 'dashboard_tab' ? 'nav-tab-active' : ''; ?>"><?php esc_html_e( 'Dashboard', 'image-gallery' ); ?></a>
+            <a href="<?php echo esc_attr( $section ); ?>setup" class="nav-tab <?php echo $tab === 'setup' ? 'nav-tab-active' : ''; ?>">✪ <?php esc_html_e( 'Setup', 'image-gallery' ); ?></a>
             <a href="<?php echo esc_attr( $section ); ?>settings_tab" class="nav-tab <?php echo $tab === 'settings_tab' ? 'nav-tab-active' : ''; ?>"><?php esc_html_e( 'Settings', 'image-gallery' ); ?></a>
             <a href="<?php echo esc_attr( $section ); ?>configurator_tab" class="nav-tab <?php echo $tab === 'configurator_tab' ? 'nav-tab-active' : ''; ?>"><?php esc_html_e( 'Configurator', 'image-gallery' ); ?></a>
+            <a href="<?php echo esc_attr( $section ); ?>image_settings" class="nav-tab <?php echo $tab === 'image_settings' ? 'nav-tab-active' : ''; ?>"><?php esc_html_e( 'Image Settings', 'image-gallery' ); ?></a>
 
             <a href="<?php echo esc_attr( $section ); ?>label_tab" class="nav-tab <?php echo $tab === 'label_tab' ? 'nav-tab-active' : ''; ?>"><?php esc_html_e( 'Labels', 'image-gallery' ); ?></a>
             <a href="<?php echo esc_attr( $section ); ?>upload_tab" class="nav-tab <?php echo $tab === 'upload_tab' ? 'nav-tab-active' : ''; ?>"><?php esc_html_e( 'Upload', 'image-gallery' ); ?></a>
@@ -47,32 +49,7 @@ function imagepress_admin_page() {
             </p>
 
             <h2>Installation</h2>
-            <p>Check the installation steps below and make the required changes.</p>';
-
-            $single_template = 'single-' . $ip_slug . '.php';
-
-            echo '<div class="gb-assistant">';
-
-            if ( (string) $ip_slug === '' ) {
-                echo '<p><div class="dashicons dashicons-no"></div> <b>Error:</b> Your image slug is not set. Go to <b>Configurator</b> section and set it.</p>';
-            } else {
-                echo '<p><div class="dashicons dashicons-yes"></div> <b>Note:</b> Your image slug is <code>' . esc_attr( $ip_slug ) . '</code>. If you changed it recently, visit your <b>Permalinks</b> section and resave the changes.</p>';
-            }
-            if ( '' !== locate_template( $single_template ) ) {
-                echo '<p><div class="dashicons dashicons-yes"></div> <b>Note:</b> You have a custom image template available.</p>';
-            }
-
-            echo '</div>
-
-            <div class="gb-assistant">';
-
-            if ( get_option( 'default_role' ) === 'author' ) {
-                echo '<p><div class="dashicons dashicons-yes"></div> <b>Note:</b> New user default role is <code>author</code>. Subscribers and contributors are not able to edit their uploaded images.</p>';
-            } else {
-                echo '<p><div class="dashicons dashicons-no"></div> <b>Error:</b> New user default role should be <code>author</code> in order to allow for front-end image editing. Subscribers and contributors are not able to edit their uploaded images. <a href="' . esc_url( admin_url( 'options-general.php' ) ) . '">Change it</a>.</p>';
-            }
-
-            echo '</div>';
+            <p>Check the installation steps and the essential options on the <a href="' . esc_url( admin_url( $section . 'setup' ) ) . '">Setup</a> tab.</p>';
 
             echo '<h3>Shortcodes</h3>
             <p>
@@ -129,14 +106,20 @@ function imagepress_admin_page() {
                 }
 
                 $ip_updated_options = [
-                    'ip_box_ui'          => isset( $_POST['ip_box_ui'] ) ? sanitize_text_field( wp_unslash( $_POST['ip_box_ui'] ) ) : '',
-                    'ip_grid_ui'         => isset( $_POST['ip_grid_ui'] ) ? sanitize_text_field( wp_unslash( $_POST['ip_grid_ui'] ) ) : '',
-                    'ip_ipw'             => isset( $_POST['ip_ipw'] ) ? intval( $_POST['ip_ipw'] ) : 0,
+                    'ip_box_ui'          => isset( $_POST['ip_box_ui'] ) && in_array( $_POST['ip_box_ui'], [ 'clear', 'default', 'modern', 'overlay', 'overlay-2', 'overlay-3', 'overlay-4', 'arrow', 'windsor', 'slide-film', 'art-gallery' ], true ) ? sanitize_key( $_POST['ip_box_ui'] ) : 'default',
+                    'ip_box_height'      => isset( $_POST['ip_box_height'] ) ? absint( $_POST['ip_box_height'] ) : 0,
+                    'ip_box_radius'      => isset( $_POST['ip_box_radius'] ) ? min( 128, absint( $_POST['ip_box_radius'] ) ) : 0,
+                    'ip_box_gap'         => isset( $_POST['ip_box_gap'] ) ? min( 16, absint( $_POST['ip_box_gap'] ) ) : 8,
+                    'ip_box_accent'      => isset( $_POST['ip_box_accent'] ) ? (string) sanitize_hex_color( wp_unslash( $_POST['ip_box_accent'] ) ) : '',
+                    'ip_grid_ui'         => isset( $_POST['ip_grid_ui'] ) && in_array( $_POST['ip_grid_ui'], [ 'basic', 'default', 'masonry' ], true ) ? sanitize_key( $_POST['ip_grid_ui'] ) : 'default',
+                    'ip_grid_width'      => isset( $_POST['ip_grid_width'] ) && in_array( $_POST['ip_grid_width'], [ 'default', 'wide', 'fullwidth' ], true ) ? sanitize_key( $_POST['ip_grid_width'] ) : 'default',
+                    'ip_ipw'             => isset( $_POST['ip_ipw'] ) && in_array( (int) $_POST['ip_ipw'], [ 1, 2, 3, 4, 5, 6, 12 ], true ) ? (int) $_POST['ip_ipw'] : 3,
+                    'ip_box_min_width'   => isset( $_POST['ip_box_min_width'] ) ? max( 80, min( 800, absint( $_POST['ip_box_min_width'] ) ) ) : 220,
                     'ip_ipp'             => isset( $_POST['ip_ipp'] ) ? intval( $_POST['ip_ipp'] ) : 0,
                     'ip_order'           => isset( $_POST['ip_order'] ) ? sanitize_text_field( wp_unslash( $_POST['ip_order'] ) ) : '',
                     'ip_orderby'         => isset( $_POST['ip_orderby'] ) ? sanitize_text_field( wp_unslash( $_POST['ip_orderby'] ) ) : '',
                     'ip_slug'            => isset( $_POST['ip_slug'] ) ? sanitize_text_field( wp_unslash( $_POST['ip_slug'] ) ) : '',
-                    'ip_image_size'      => isset( $_POST['ip_image_size'] ) ? sanitize_text_field( wp_unslash( $_POST['ip_image_size'] ) ) : '',
+                    'ip_image_size'      => isset( $_POST['ip_image_size'] ) && in_array( $_POST['ip_image_size'], [ 'thumbnail', 'medium', 'imagepress_sq_std', 'imagepress_sq_lrg', 'imagepress_pt_std', 'imagepress_ls_std' ], true ) ? sanitize_key( $_POST['ip_image_size'] ) : 'imagepress_sq_std',
                     'ip_title_optional'  => isset( $_POST['ip_title_optional'] ) ? intval( $_POST['ip_title_optional'] ) : 0,
                     'ip_meta_optional'   => isset( $_POST['ip_meta_optional'] ) ? intval( $_POST['ip_meta_optional'] ) : 0,
                     'ip_views_optional'  => isset( $_POST['ip_views_optional'] ) ? intval( $_POST['ip_views_optional'] ) : 0,
@@ -158,22 +141,77 @@ function imagepress_admin_page() {
                 <table class="form-table">
                     <tbody>
                         <tr>
-                            <th scope="row"><label>Image box appearance</label></th>
+                            <th scope="row"><label for="ip_box_ui"><?php esc_html_e( 'Image card appearance', 'image-gallery' ); ?></label></th>
                             <td>
-                                <select name="ip_box_ui" id="ip_box_ui">
-                                    <option value="default"
+                                <?php
+                                // Card styles, the same list as ImagePress Pro.
+                                $ip_card_styles = [
+                                    'clear'       => __( 'Clear', 'image-gallery' ),
+                                    'default'     => __( 'Default', 'image-gallery' ),
+                                    'modern'      => __( 'Modern (uses accent colour)', 'image-gallery' ),
+                                    'overlay'     => __( 'Overlay #1', 'image-gallery' ),
+                                    'overlay-2'   => __( 'Overlay #2', 'image-gallery' ),
+                                    'overlay-3'   => __( 'Overlay #3 (uses dominant colour)', 'image-gallery' ),
+                                    'overlay-4'   => __( 'Overlay #4 (uses accent colour)', 'image-gallery' ),
+                                    'arrow'       => __( 'Arrow', 'image-gallery' ),
+                                    'windsor'     => __( 'Windsor', 'image-gallery' ),
+                                    'slide-film'  => __( 'Slide Film', 'image-gallery' ),
+                                    'art-gallery' => __( 'Art Gallery', 'image-gallery' ),
+                                ];
+                                ?>
+                                <p>
+                                    <select name="ip_box_ui" id="ip_box_ui">
+                                        <?php foreach ( $ip_card_styles as $ip_style_key => $ip_style_label ) : ?>
+                                            <option value="<?php echo esc_attr( $ip_style_key ); ?>" <?php selected( $ip_style_key, (string) get_imagepress_option( 'ip_box_ui' ) ); ?>><?php echo esc_html( $ip_style_label ); ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </p>
+                                <p>
+                                    <input name="ip_box_height" id="ip_box_height" type="number" min="0" max="2000" step="1" placeholder="250" value="<?php echo esc_attr( (string) get_imagepress_option( 'ip_box_height' ) ); ?>">
+                                    <label for="ip_box_height"><?php esc_html_e( 'Image card height (px)', 'image-gallery' ); ?></label>
+                                    <br><small><?php esc_html_e( 'Used by the "Default (equal height rows)" grid display. Basic and masonry grids keep the natural image height.', 'image-gallery' ); ?></small>
+                                </p>
+                                <p>
+                                    <label for="ip_box_radius"><?php esc_html_e( 'Card radius (use the arrow keys to select a precise value)', 'image-gallery' ); ?></label>
+                                    <br>
+                                    <input type="range" min="0" max="128" step="1" list="ip-radius-steps" name="ip_box_radius" id="ip_box_radius" value="<?php echo (int) get_imagepress_option( 'ip_box_radius' ); ?>" style="width:240px" oninput="this.nextElementSibling.nextElementSibling.value = this.value">
+                                    <br>
+                                    <output for="ip_box_radius"><?php echo (int) get_imagepress_option( 'ip_box_radius' ); ?></output>px
+                                    <datalist id="ip-radius-steps">
+                                        <option value="0"></option>
+                                        <option value="2"></option>
+                                        <option value="8"></option>
+                                        <option value="16"></option>
+                                        <option value="24"></option>
+                                        <option value="48"></option>
+                                    </datalist>
+                                </p>
+                                <p>
                                     <?php
-                                    if ( (string) get_imagepress_option( 'ip_box_ui' ) === 'default' ) {
-                                        echo ' selected';}
+                                    // An empty gap means "never saved": show the 8px default.
+                                    $ip_gap_value = (string) get_imagepress_option( 'ip_box_gap' ) === '' ? 8 : (int) get_imagepress_option( 'ip_box_gap' );
                                     ?>
-                                    >Default</option>
-                                    <option value="overlay"
-                                    <?php
-                                    if ( (string) get_imagepress_option( 'ip_box_ui' ) === 'overlay' ) {
-                                        echo ' selected';}
-                                    ?>
-                                    >Overlay</option>
-                                </select>
+                                    <label for="ip_box_gap"><?php esc_html_e( 'Card gap (use the arrow keys to select a precise value)', 'image-gallery' ); ?></label>
+                                    <br>
+                                    <input type="range" min="0" max="16" step="1" list="ip-gap-steps" name="ip_box_gap" id="ip_box_gap" value="<?php echo (int) $ip_gap_value; ?>" style="width:240px" oninput="this.nextElementSibling.nextElementSibling.value = this.value">
+                                    <br>
+                                    <output for="ip_box_gap"><?php echo (int) $ip_gap_value; ?></output>px
+                                    <datalist id="ip-gap-steps">
+                                        <option value="0"></option>
+                                        <option value="1"></option>
+                                        <option value="2"></option>
+                                        <option value="4"></option>
+                                        <option value="6"></option>
+                                        <option value="8"></option>
+                                        <option value="10"></option>
+                                        <option value="12"></option>
+                                        <option value="16"></option>
+                                    </datalist>
+                                </p>
+                                <p>
+                                    <input type="text" name="ip_box_accent" id="ip_box_accent" class="ip-color-picker" value="<?php echo esc_attr( (string) get_imagepress_option( 'ip_box_accent' ) ); ?>" data-default-color="#ffffff">
+                                    <label for="ip_box_accent"><?php esc_html_e( 'Card accent colour', 'image-gallery' ); ?></label>
+                                </p>
                             </td>
                         </tr>
                         <tr>
@@ -210,55 +248,21 @@ function imagepress_admin_page() {
                                 <br><small>Tip: use a singular term, one word only, lowercase, letters only (examples: image, poster, illustration).</small>
                             </p>
                             <p>
+                                <?php
+                                // Thumbnail sizes, the same list as ImagePress Pro.
+                                $ip_grid_sizes = [
+                                    'thumbnail'         => __( 'Thumbnail', 'image-gallery' ),
+                                    'medium'            => __( 'Medium', 'image-gallery' ),
+                                    'imagepress_sq_std' => __( 'Standard (Square)', 'image-gallery' ),
+                                    'imagepress_sq_lrg' => __( 'Large (Square)', 'image-gallery' ),
+                                    'imagepress_pt_std' => __( 'Standard (Portrait)', 'image-gallery' ),
+                                    'imagepress_ls_std' => __( 'Standard (Landscape)', 'image-gallery' ),
+                                ];
+                                ?>
                                 <select name="ip_image_size" id="ip_image_size">
-                                    <optgroup label="WordPress (default)">
-                                        <option value="thumbnail"
-                                        <?php
-                                        if ( (string) get_imagepress_option( 'ip_image_size' ) === 'thumbnail' ) {
-                                            echo ' selected';}
-                                        ?>
-                                        >Thumbnail</option>
-                                        <option value="medium"
-                                        <?php
-                                        if ( (string) get_imagepress_option( 'ip_image_size' ) === 'medium' ) {
-                                            echo ' selected';}
-                                        ?>
-                                        >Medium</option>
-                                    </optgroup>
-                                    <optgroup label="ImagePress (default)">
-                                        <option value="imagepress_sq_std"
-                                        <?php
-                                        if ( (string) get_imagepress_option( 'ip_image_size' ) === 'imagepress_sq_std' ) {
-                                            echo ' selected';}
-                                        ?>
-                                        >Standard (Square)</option>
-                                        <option value="imagepress_pt_std"
-                                        <?php
-                                        if ( (string) get_imagepress_option( 'ip_image_size' ) === 'imagepress_pt_std' ) {
-                                            echo ' selected';}
-                                        ?>
-                                        >Standard (Portrait)</option>
-                                        <option value="imagepress_ls_std"
-                                        <?php
-                                        if ( (string) get_imagepress_option( 'ip_image_size' ) === 'imagepress_ls_std' ) {
-                                            echo ' selected';}
-                                        ?>
-                                        >Standard (Landscape)</option>
-                                    </optgroup>
-                                    <optgroup label="Other registered sizes (use with care)">
-                                        <?php
-                                        $ip_image_size = get_imagepress_option( 'ip_image_size' );
-                                        $thumbsize     = isset( $ip_image_size ) ? esc_attr( $ip_image_size ) : '';
-                                        $image_sizes   = ip_return_image_sizes();
-                                        foreach ( $image_sizes as $size => $atts ) {
-                                            if ( (int) $atts[0] !== 0 && (int) $atts[1] !== 0 ) {
-                                                ?>
-                                                <option value="<?php echo esc_attr( $size ); ?>" <?php selected( $thumbsize, $size ); ?>><?php echo esc_attr( $size ) . ' - ' . implode( 'x', array_map( 'esc_attr', $atts ) ); ?></option>
-                                                <?php
-                                            }
-                                        }
-                                        ?>
-                                    </optgroup>
+                                    <?php foreach ( $ip_grid_sizes as $ip_size_key => $ip_size_label ) : ?>
+                                        <option value="<?php echo esc_attr( $ip_size_key ); ?>" <?php selected( $ip_size_key, isset( $ip_grid_sizes[ (string) get_imagepress_option( 'ip_image_size' ) ] ) ? (string) get_imagepress_option( 'ip_image_size' ) : 'imagepress_sq_std' ); ?>><?php echo esc_html( $ip_size_label ); ?></option>
+                                    <?php endforeach; ?>
                                 </select> <label for="ip_image_size"><b>Image box</b> thumbnail size</label>
                                 <br><small>Use <b>thumbnail</b>, adjust the column size to match your thumbnail size and hide the description in order to have uniform sizes</small>
                             </p>
@@ -308,11 +312,31 @@ function imagepress_admin_page() {
                 <table class="form-table">
                     <tbody>
                         <tr>
+                            <th scope="row"><label for="ip_grid_width"><?php esc_html_e( 'Grid width', 'image-gallery' ); ?></label></th>
+                            <td>
+                                <select name="ip_grid_width" id="ip_grid_width">
+                                    <option value="default" <?php selected( 'default', (string) get_imagepress_option( 'ip_grid_width' ) ); ?>><?php esc_html_e( 'Default (constrained to content width)', 'image-gallery' ); ?></option>
+                                    <option value="wide" <?php selected( 'wide', (string) get_imagepress_option( 'ip_grid_width' ) ); ?>><?php esc_html_e( 'Wide', 'image-gallery' ); ?></option>
+                                    <option value="fullwidth" <?php selected( 'fullwidth', (string) get_imagepress_option( 'ip_grid_width' ) ); ?>><?php esc_html_e( 'Fullwidth', 'image-gallery' ); ?></option>
+                                </select>
+                                <br><small><?php esc_html_e( '"Wide" and "fullwidth" require theme support for the block editor.', 'image-gallery' ); ?></small>
+                            </td>
+                        </tr>
+                        <tr>
                             <th scope="row"><label>Image grid details</label></th>
                             <td>
-                                <input name="ip_ipw" id="ip_ipw" type="number" value="<?php echo intval( get_imagepress_option( 'ip_ipw' ) ); ?>" min="1" max="1024">
-                                <label for="ip_ipw">Images per row (0-32)</label>
-                                <br><small>Number of images per grid row.</small>
+                                <select name="ip_ipw" id="ip_ipw">
+                                    <?php foreach ( [ 1, 2, 3, 4, 5, 6, 12 ] as $ip_per_row ) : ?>
+                                        <?php /* translators: %d: number of images per row */ ?>
+                                        <option value="<?php echo (int) $ip_per_row; ?>" <?php selected( $ip_per_row, in_array( (int) get_imagepress_option( 'ip_ipw' ), [ 1, 2, 3, 4, 5, 6, 12 ], true ) ? (int) get_imagepress_option( 'ip_ipw' ) : 3 ); ?>><?php echo esc_html( sprintf( __( '%d per row', 'image-gallery' ), $ip_per_row ) ); ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                                <label for="ip_ipw"><?php esc_html_e( 'Images per row', 'image-gallery' ); ?></label>
+                                <br>
+
+                                <input name="ip_box_min_width" id="ip_box_min_width" type="number" min="80" max="800" step="1" value="<?php echo (int) get_imagepress_option( 'ip_box_min_width' ) > 0 ? (int) get_imagepress_option( 'ip_box_min_width' ) : 220; ?>">
+                                <label for="ip_box_min_width"><?php esc_html_e( 'Minimum card width (px)', 'image-gallery' ); ?></label>
+                                <br><small><?php esc_html_e( 'Prevents cards from being squeezed in narrow containers. The grid will use fewer columns if needed.', 'image-gallery' ); ?></small>
                                 <br>
 
                                 <input name="ip_ipp" id="ip_ipp" type="number" value="<?php echo intval( get_imagepress_option( 'ip_ipp' ) ); ?>" min="1" max="65536">
@@ -344,6 +368,10 @@ function imagepress_admin_page() {
                 <p><input type="submit" name="isGSSubmit" value="Save Changes" class="button-primary"></p>
             </form>
             <?php
+        } elseif ( $tab === 'image_settings' ) {
+            include 'page-image-settings.php';
+        } elseif ( $tab === 'setup' ) {
+            include 'page-setup.php';
         } elseif ( $tab === 'settings_tab' ) {
             if ( isset( $_POST['isGSSubmit'] ) ) {
                 if ( ! isset( $_POST['imagepress_settings_nonce'] ) || ! check_admin_referer( 'save_imagepress_settings_action', 'imagepress_settings_nonce' ) ) {
@@ -354,9 +382,7 @@ function imagepress_admin_page() {
                     'ip_moderate'               => isset( $_POST['ip_moderate'] ) ? intval( $_POST['ip_moderate'] ) : 0,
                     'ip_registration'           => isset( $_POST['ip_registration'] ) ? intval( $_POST['ip_registration'] ) : 0,
                     'ip_click_behaviour'        => isset( $_POST['ip_click_behaviour'] ) ? sanitize_text_field( wp_unslash( $_POST['ip_click_behaviour'] ) ) : '',
-                    'ip_cat_moderation_include' => isset( $_POST['ip_cat_moderation_include'] ) ? intval( $_POST['ip_cat_moderation_include'] ) : 0,
                     'ip_upload_redirection'     => isset( $_POST['ip_upload_redirection'] ) ? sanitize_url( wp_unslash( $_POST['ip_upload_redirection'] ) ) : '',
-                    'ip_delete_redirection'     => isset( $_POST['ip_delete_redirection'] ) ? sanitize_url( wp_unslash( $_POST['ip_delete_redirection'] ) ) : '',
                     'ip_notification_email'     => isset( $_POST['ip_notification_email'] ) ? sanitize_email( wp_unslash( $_POST['ip_notification_email'] ) ) : '',
                     'approvednotification'      => isset( $_POST['approvednotification'] ) ? sanitize_text_field( wp_unslash( $_POST['approvednotification'] ) ) : '',
                     'declinednotification'      => isset( $_POST['declinednotification'] ) ? sanitize_text_field( wp_unslash( $_POST['declinednotification'] ) ) : '',
@@ -364,6 +390,9 @@ function imagepress_admin_page() {
                 $ip_options         = get_option( 'imagepress' );
                 $ip_update          = array_merge( $ip_options, $ip_updated_options );
                 update_option( 'imagepress', $ip_update );
+
+                // Stored on its own, like in ImagePress Pro.
+                update_option( 'imagepress_cat_moderation_include', isset( $_POST['ip_cat_moderation_include'] ) ? absint( $_POST['ip_cat_moderation_include'] ) : 0 );
 
                 echo '<div class="updated notice is-dismissible"><p>Settings updated successfully!</p></div>';
             }
@@ -406,10 +435,23 @@ function imagepress_admin_page() {
                             </td>
                         </tr>
                         <tr>
-                            <th scope="row"><label for="ip_cat_moderation_include">Moderate entries in this category</label></th>
+                            <th scope="row"><label for="imagepress_cat_moderation_include"><?php esc_html_e( 'Moderate entries in this category', 'image-gallery' ); ?></label></th>
                             <td>
-                                <input type="number" name="ip_cat_moderation_include" id="ip_cat_moderation_include" value="<?php echo intval( get_imagepress_option( 'ip_cat_moderation_include' ) ); ?>">
-                                <br><small>Always moderate entries in this category (use category ID).</small>
+                                <?php
+                                wp_dropdown_categories(
+                                    [
+                                        'show_option_none'  => __( 'Select moderated category...', 'image-gallery' ),
+                                        'option_none_value' => 0,
+                                        'name'              => 'ip_cat_moderation_include',
+                                        'id'                => 'imagepress_cat_moderation_include',
+                                        'selected'          => (int) get_option( 'imagepress_cat_moderation_include' ),
+                                        'taxonomy'          => 'imagepress_image_category',
+                                        'show_count'        => true,
+                                        'hide_empty'        => false,
+                                    ]
+                                );
+                                ?>
+                                <br><small><?php esc_html_e( 'Always moderate entries in this category.', 'image-gallery' ); ?></small>
                             </td>
                         </tr>
                     </tbody>
@@ -425,13 +467,6 @@ function imagepress_admin_page() {
                             <td>
                                 <input type="url" name="ip_upload_redirection" id="ip_upload_redirection" placeholder="https://" class="regular-text" value="<?php echo esc_url( get_imagepress_option( 'ip_upload_redirection' ) ); ?>">
                                 <br><small>Redirect users to this page after image upload (optional, leave blank to disable).</small>
-                            </td>
-                        </tr>
-                        <tr>
-                            <th scope="row"><label for="ip_delete_redirection">Delete redirect</label></th>
-                            <td>
-                                <input type="url" name="ip_delete_redirection" id="ip_delete_redirection" placeholder="https://" class="regular-text" value="<?php echo esc_url( get_imagepress_option( 'ip_delete_redirection' ) ); ?>">
-                                <br><small>Redirect users to this page after image deletion (optional, leave blank to disable).</small>
                             </td>
                         </tr>
                     </tbody>

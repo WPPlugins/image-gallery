@@ -5,7 +5,7 @@ Website: https://getbutterfly.com/
 Tags: user submitted, frontend upload, photo contest, image upload, gallery
 Requires at least: 6.3
 Tested up to: 7.2
-Stable tag: 1.5.0
+Stable tag: 1.6.0
 Requires PHP: 7.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
@@ -23,6 +23,8 @@ Use it for:
 * **Camera clubs and photography communities**: member galleries, author profiles and portfolios
 * **Clubs, schools, charities and events**: collect photos from members, parents or attendees in one place
 * **Client and customer uploads**: before and after photos, product photos, project photos
+
+[PosterSpy](https://posterspy.com/), the community for poster artists, was built on ImagePress.
 
 ### Features
 
@@ -47,6 +49,13 @@ Phone photos just work: WordPress 7.1 converts HEIC and AVIF images in the brows
 4. Go to **ImagePress → ImagePress Settings** to turn on moderation, require registration, set upload limits and change the form labels
 
 The **Shortcode Generator** tab in the settings builds a shortcode for you.
+
+### Tutorials
+
+* [How to let users upload photos to WordPress](https://getbutterfly.com/how-to-let-users-upload-photos-to-wordpress/)
+* [How to run a photo contest in WordPress](https://getbutterfly.com/how-to-run-a-photo-contest-in-wordpress/)
+* [How to build a camera club website with WordPress](https://getbutterfly.com/how-to-build-a-camera-club-website-with-wordpress/)
+* [Collect photos from your community with WordPress](https://getbutterfly.com/collect-photos-from-your-community-wordpress/)
 
 ### ImagePress PRO
 
@@ -74,11 +83,11 @@ Explore more [WordPress Plugins](https://getbutterfly.com/wordpress-plugins/).
 
 = How do I create my first gallery? =
 
-Create a page and add the **ImagePress Gallery** block, or the `[imagepress-loop]` shortcode. Add the **ImagePress Upload Form** block, or the `[imagepress-add]` shortcode, to another page so people can submit photos. Uploaded photos appear in the gallery once they are approved (or straight away if moderation is off).
+Create a page and add the **ImagePress Gallery** block, or the `[imagepress-loop]` shortcode. Add the **ImagePress Upload Form** block, or the `[imagepress-add]` shortcode, to another page so people can submit photos. Uploaded photos appear in the gallery once they are approved (or straight away if moderation is off). The full walkthrough is in [How to let users upload photos to WordPress](https://getbutterfly.com/how-to-let-users-upload-photos-to-wordpress/).
 
 = Can I run a photo contest with ImagePress? =
 
-Yes. Add the upload form to a contest page, turn on moderation, and optionally turn on the terms and conditions checkbox for your contest rules. Use a category for each contest (the upload form can fix the category, so every entry lands in the right place), and show that category with the gallery block. Each photo is a WordPress post (custom post type), so you can add voting or ratings with any voting plugin that supports custom post types.
+Yes. Add the upload form to a contest page, turn on moderation, and optionally turn on the terms and conditions checkbox for your contest rules. Use a category for each contest (the upload form can fix the category, so every entry lands in the right place), and show that category with the gallery block. Each photo is a WordPress post (custom post type), so you can add voting or ratings with any voting plugin that supports custom post types. See [How to run a photo contest in WordPress](https://getbutterfly.com/how-to-run-a-photo-contest-in-wordpress/) for a step-by-step guide.
 
 = Can visitors upload photos without an account? =
 
@@ -123,6 +132,30 @@ Yes. The gallery and form use your theme's fonts and colours and adapt to phones
 7. Upload settings: file size, terms and conditions, and per-user and site-wide upload limits
 
 == Changelog ==
+= 1.6.0 =
+* FEATURE: New Setup tab with installation checks (image slug, single image template, default user role) and the registration and moderation settings
+* FEATURE: New Image Settings tab with the single image page width and image size
+* FEATURE: All 11 Pro card styles in the Configurator, with card height, corner radius, gap and accent colour
+* FEATURE: Grid width (default, wide, full width), 1 to 12 images per row and a minimum card width; the grid adapts to smaller screens
+* FEATURE: New large square (480x480) thumbnail size
+* UPDATE: "Always moderate one category" is now a category dropdown, like in Pro; select the category again after updating
+* UPDATE: The "Sort images" Configurator setting now sets the gallery order
+* UPDATE: Removed the delete redirect setting; after deleting an image, users go to the home page
+* UPDATE: Removed the "Most liked" gallery filter, as likes are a Pro feature
+* UPDATE: Removed an unused script (jquery.main.js) and unused functions
+* FIX: Upload limits were never enforced, and the Users column always showed 0 images
+* FIX: An empty image quality setting saved every new JPEG on the site at the lowest quality
+* FIX: The redirect after upload failed with a "headers already sent" warning and cut the page off
+* FIX: Status emails were sent for normal posts too, and guest uploads gave PHP warnings
+* UPDATE: The approved and declined emails are on by default on new installs (the old default value never matched the checkbox)
+* FIX: Gallery filter dropdowns went blank after filtering, and filtering by date alone gave a PHP warning
+* FIX: Pagination showed inside the grid instead of below it
+* FIX: Galleries set to 1 image per row showed 2 columns on tablets
+* FIX: PHP warnings for images with no category or no featured image, and for settings saved by older versions
+* FIX: Related author images had an invalid height and no alt text
+* FIX: Removed a stray byte order mark from cinnamon-users.php
+* SECURITY: Escaped the upload button label and the terms checkbox message
+
 = 1.5.0 =
 * FEATURE: ImagePress Gallery and ImagePress Upload Form blocks, registered in PHP only (no build step); the editor builds the sidebar controls (category, number of images, columns, user, filters) and previews the block with the same code as the shortcodes; needs WordPress 7.0, shortcodes still work everywhere
 * FIX: `[imagepress-loop sort="views"]` showed an empty gallery; it now sorts by views, and images with no views yet are listed last

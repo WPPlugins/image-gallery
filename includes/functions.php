@@ -184,7 +184,7 @@ function ip_editor() {
 
                 $ip_category = wp_get_object_terms( $edit_id, 'imagepress_image_category' );
 
-                $out .= imagepress_get_image_categories_dropdown( 'imagepress_image_category', $ip_category[0]->term_id );
+                $out .= imagepress_get_image_categories_dropdown( 'imagepress_image_category', ( ! is_wp_error( $ip_category ) && ! empty( $ip_category[0] ) ) ? (int) $ip_category[0]->term_id : 0 );
 
                 $ip_upload_size = get_imagepress_option( 'ip_upload_size' );
                 $uploadsize     = number_format( ( ( $ip_upload_size * 1024 ) / 1024000 ), 0, '.', '' );
@@ -193,10 +193,8 @@ function ip_editor() {
                 $out .= '<p><label for="imagepress_image_file">Replace main image (' . $uploadsize . 'MB ' . __( 'maximum', 'image-gallery' ) . ')...</label><br><input type="file" accept="image/*" data-max-size="' . $datauploadsize . '" name="imagepress_image_file" id="imagepress_image_file"></p>
                 <hr>';
 
-                $ip_delete_redirection = get_imagepress_option( 'ip_delete_redirection' );
-        if ( empty( $ip_delete_redirection ) ) {
-            $ip_delete_redirection = home_url();
-        }
+                // After deleting an image, the user goes to the home page.
+                $ip_delete_redirection = esc_url( home_url( '/' ) );
 
                 $out .= '<p>
                     <input type="submit" id="submit" value="' . __( 'Update', 'image-gallery' ) . '">
@@ -359,68 +357,6 @@ add_action( 'wp_ajax_ip_update_post_title', 'ip_update_post_title' );
 
 
 // main ImagePress image function
-function ip_main( $image_id ) {
-    global $wpdb, $post;
-
-    $post_thumbnail_id  = get_post_thumbnail_id( $image_id );
-    $image_attributes   = wp_get_attachment_image_src( $post_thumbnail_id, 'full' );
-    $post_thumbnail_url = $image_attributes[0];
-
-    if ( intval( get_imagepress_option( 'ip_comments' ) ) === 1 ) {
-        $ip_comments = '<em> | </em><a href="' . get_permalink( $image_id ) . '"><i class="ai-chat-dots"></i> ' . get_comments_number( $image_id ) . '</a> ';
-    }
-    if ( intval( get_imagepress_option( 'ip_comments' ) ) === 0 ) {
-        $ip_comments = '';
-    }
-    ?>
-
-    <div class="imagepress-container">
-        <a href="<?php echo esc_url( $post_thumbnail_url ); ?>">
-            <?php the_post_thumbnail( 'full' ); ?>
-        </a>
-        <?php ip_set_post_views( $image_id ); ?>
-    </div>
-
-    <div class="ip-bar">
-        <?php echo wp_kses_post( ipGetPostLikeLink( $image_id ) ); ?><em> | </em><i class="ai-eye-open"></i> <?php echo intval( ip_get_post_views( $image_id ) ); ?><?php echo wp_kses_post( $ip_comments ); ?>
-        <?php
-        /*
-         * Image editor
-         */
-        echo wp_kses_post( ip_editor() );
-        ?>
-    </div>
-
-    <h1 class="ip-title">
-        <?php echo esc_html( get_the_title( $image_id ) ); ?>
-    </h1>
-
-    <p>
-        <div style="float: left; margin: 0 8px 0 0;">
-            <?php echo get_avatar( $post->post_author, 40 ); ?>
-        </div>
-        <?php esc_html_e( 'by', 'image-gallery' ); ?> <b><?php echo wp_kses_post( ip_get_profile_url( $post->post_author ) ); ?></b>
-        <br><small><?php esc_html_e( 'Uploaded', 'image-gallery' ); ?> <time title="<?php the_time( get_option( 'date_format' ) ); ?>"><?php echo esc_attr( human_time_diff( get_the_time( 'U' ), current_time( 'timestamp' ) ) . ' ago' ); ?></time> <?php esc_html_e( 'in', 'image-gallery' ); ?> <?php echo get_the_term_list( get_the_ID(), 'imagepress_image_category', '', ', ', '' ); ?></small>
-    </p>
-
-    <div class="ip-clear"></div>
-
-    <?php imagepress_get_images( $image_id ); ?>
-
-    <section>
-        <?php the_content(); ?>
-    </section>
-
-    <section role="navigation">
-        <?php previous_post_link( '%link', esc_html__( 'Previous', 'image-gallery' ) ); ?>
-        <?php next_post_link( '%link', esc_html__( 'Next', 'image-gallery' ) ); ?>
-    </section>
-    <?php
-}
-
-
-
-// main ImagePress image function
 function ip_main_return( $image_id ) {
     global $wpdb, $post;
 
@@ -428,7 +364,7 @@ function ip_main_return( $image_id ) {
     ip_set_post_views( $image_id );
 
     $post_thumbnail_id  = get_post_thumbnail_id( $image_id );
-    $image_attributes   = wp_get_attachment_image_src( $post_thumbnail_id, 'full' );
+    $image_attributes   = wp_get_attachment_image_src( $post_thumbnail_id, 'full' ) ?: [ '', 0, 0 ];
     $post_thumbnail_url = $image_attributes[0];
 
     $ip_comments = '';
@@ -437,8 +373,13 @@ function ip_main_return( $image_id ) {
         $ip_comments = '<em> | </em><a href="' . get_permalink( $image_id ) . '"><i class="ai-chat-dots"></i> ' . get_comments_number( $image_id ) . '</a> ';
     }
 
-    $out .= '<div class="imagepress-container">
-        <a href="' . $post_thumbnail_url . '"><img src="' . $image_attributes[0] . '" width="' . $image_attributes[1] . '" height="' . $image_attributes[2] . '" alt="' . get_permalink( $image_id ) . '"></a>
+    $shown_image = wp_get_attachment_image_src( $post_thumbnail_id, ip_get_single_image_size() );
+    if ( ! $shown_image ) {
+        $shown_image = $image_attributes;
+    }
+
+    $out .= ip_single_wrapper_open() . '<div class="imagepress-container">
+        <a href="' . esc_url( $post_thumbnail_url ) . '"><img src="' . esc_url( $shown_image[0] ) . '" width="' . (int) $shown_image[1] . '" height="' . (int) $shown_image[2] . '" alt="' . esc_attr( get_the_title( $image_id ) ) . '"></a>
     </div>
 
     <div class="ip-bar">
@@ -463,7 +404,7 @@ function ip_main_return( $image_id ) {
     $out .= '<hr><section role="navigation"><p>' .
         get_previous_post_link( '%link', esc_html__( 'Previous', 'image-gallery' ) ) . ' | ' .
         get_next_post_link( '%link', esc_html__( 'Next', 'image-gallery' ) ) .
-    '</p></section>';
+    '</p></section></div>';
 
     return $out;
 }
@@ -535,22 +476,6 @@ function ip_related() {
 }
 
 
-function ip_return_image_sizes() {
-    global $_wp_additional_image_sizes;
-
-    $image_sizes = [];
-    foreach ( get_intermediate_image_sizes() as $size ) {
-        $image_sizes[ $size ] = [ 0, 0 ];
-        if ( in_array( $size, [ 'thumbnail', 'medium', 'large' ] ) ) {
-            $image_sizes[ $size ][0] = get_option( $size . '_size_w' );
-            $image_sizes[ $size ][1] = get_option( $size . '_size_h' );
-        } elseif ( isset( $_wp_additional_image_sizes ) && isset( $_wp_additional_image_sizes[ $size ] ) ) {
-                $image_sizes[ $size ] = [ $_wp_additional_image_sizes[ $size ]['width'], $_wp_additional_image_sizes[ $size ]['height'] ];
-        }
-    }
-    return $image_sizes;
-}
-
 add_filter( 'wp_dropdown_cats', 'ip_wp_dropdown_categories_required', 10, 2 );
 function ip_wp_dropdown_categories_required( $output, $args ) {
     if ( isset( $args['required'] ) && $args['required'] ) {
@@ -582,7 +507,30 @@ function ip_get_user_role() {
 function get_imagepress_option( $option ) {
     $ip_options = get_option( 'imagepress' );
 
-    return $ip_options[ $option ];
+    // Options added in later versions are missing on older sites: return an empty value instead of a warning.
+    return is_array( $ip_options ) && isset( $ip_options[ $option ] ) ? $ip_options[ $option ] : '';
+}
+
+/**
+ * Image size for the single image page (Image Settings tab).
+ *
+ * @return string
+ */
+function ip_get_single_image_size() {
+    $size = (string) get_imagepress_option( 'ip_image_size_single' );
+
+    return $size !== '' ? $size : 'full';
+}
+
+/**
+ * Opening wrapper for the single image page when a page width is set (Image Settings tab).
+ *
+ * @return string
+ */
+function ip_single_wrapper_open() {
+    $width = (int) get_imagepress_option( 'ip_template_page_width' );
+
+    return $width > 0 ? '<div class="ip-single" style="max-width:' . $width . 'px;margin-left:auto;margin-right:auto">' : '<div class="ip-single">';
 }
 
 function ip_update_option( $option_array ) {
@@ -602,10 +550,30 @@ function ip_get_profile_url( $author_id, $structure = true ) {
     return $ip_profile_link;
 }
 
-function ip_render_grid_element( $element_id ) {
-    $out = '';
+/**
+ * Turn a hex colour into a 50% transparent rgba() value, for the card overlays.
+ *
+ * @param string $hex      Colour such as #ff8800 or ff8800.
+ * @param string $fallback Colour used when $hex is not a valid 6-digit hex colour.
+ * @return string
+ */
+function ip_hex_to_rgba_50( $hex, $fallback = '#cccccc' ) {
+    $hex = ltrim( (string) $hex, '#' );
 
-    // Set default values
+    if ( ! preg_match( '/^[0-9a-f]{6}$/i', $hex ) ) {
+        $hex = ltrim( $fallback, '#' );
+    }
+
+    return sprintf( 'rgba(%d, %d, %d, 0.5)', hexdec( substr( $hex, 0, 2 ) ), hexdec( substr( $hex, 2, 2 ) ), hexdec( substr( $hex, 4, 2 ) ) );
+}
+
+/**
+ * Render one image card in the grid. Same markup as ImagePress Pro, so the Pro card styles work.
+ *
+ * @param int $element_id Image post ID.
+ * @return string
+ */
+function ip_render_grid_element( $element_id ) {
     $post_thumbnail_id = get_post_thumbnail_id( $element_id );
 
     // Get ImagePress grid options
@@ -615,34 +583,38 @@ function ip_render_grid_element( $element_id ) {
     $get_imagepress_meta   = get_imagepress_option( 'ip_meta_optional' );
     $get_imagepress_views  = get_imagepress_option( 'ip_views_optional' );
     $get_ip_comments       = get_imagepress_option( 'ip_comments' );
-    $size                  = get_imagepress_option( 'ip_image_size' );
+    $size                  = (string) get_imagepress_option( 'ip_image_size' ) !== '' ? (string) get_imagepress_option( 'ip_image_size' ) : 'imagepress_sq_std';
+
+    $image_attributes = wp_get_attachment_image_src( $post_thumbnail_id, $size );
+    if ( ! $image_attributes ) {
+        $image_attributes = [ '', 0, 0 ];
+    }
 
     if ( $ip_click_behaviour === 'media' ) {
-        // Get attachment source
-        $image_attributes = wp_get_attachment_image_src( $post_thumbnail_id, 'full' );
-
-        $ip_image_link = $image_attributes[0];
-    } elseif ( $ip_click_behaviour === 'custom' ) {
+        $full_image    = wp_get_attachment_image_src( $post_thumbnail_id, 'full' );
+        $ip_image_link = $full_image ? $full_image[0] : get_permalink( $element_id );
+    } else {
         $ip_image_link = get_permalink( $element_id );
     }
 
     // Make all "brick" elements optional and active by default
     $ip_title_optional = '';
     if ( (int) $get_imagepress_title === 1 ) {
-        $ip_title_optional = '<span class="imagetitle">' . get_the_title( $element_id ) . '</span>';
+        $ip_title_optional = '<span class="imagetitle">' . esc_html( get_the_title( $element_id ) ) . '</span>';
     }
 
-    $ip_author_optional = '';
+    $ip_author_name   = '';
+    $ip_author_avatar = '';
     if ( (int) $get_imagepress_author === 1 ) {
-        // Get post author ID
-        $post_author_id = get_post_field( 'post_author', $element_id );
-
-        $ip_author_optional = ip_get_profile_url( $post_author_id );
+        $post_author_id   = (int) get_post_field( 'post_author', $element_id );
+        $ip_author_name   = ip_get_profile_url( $post_author_id );
+        $ip_author_avatar = get_avatar( $post_author_id, 40 );
     }
 
+    $ip_term_list     = wp_strip_all_tags( (string) get_the_term_list( $element_id, 'imagepress_image_category', '', ', ', '' ) );
     $ip_meta_optional = '';
     if ( (int) $get_imagepress_meta === 1 ) {
-        $ip_meta_optional = '<span class="imagecategory" data-tag="' . wp_strip_all_tags( get_the_term_list( $element_id, 'imagepress_image_category', '', ', ', '' ) ) . '">' . wp_strip_all_tags( get_the_term_list( $element_id, 'imagepress_image_category', '', ', ', '' ) ) . '</span>';
+        $ip_meta_optional = '<span class="imagecategory" data-tag="' . esc_attr( $ip_term_list ) . '">' . esc_html( $ip_term_list ) . '</span>';
     }
 
     $ip_views_optional = '';
@@ -650,20 +622,48 @@ function ip_render_grid_element( $element_id ) {
         $ip_views_optional = '<span class="imageviews"><i class="ai-eye-open"></i> ' . intval( ip_get_post_views( $element_id ) ) . '</span> ';
     }
 
-    /**/
     $ip_comments = '';
-    if ( $get_ip_comments == 1 ) {
+    if ( (int) $get_ip_comments === 1 ) {
         $ip_comments = '<span class="imagecomments"><i class="ai-chat-dots"></i> ' . get_comments_number( $element_id ) . '</span> ';
     }
 
-    $image_attributes = wp_get_attachment_image_src( $post_thumbnail_id, $size );
+    // Colours: the accent colour from the Configurator, the dominant colour WordPress may store for the image.
+    $ip_box_accent = sanitize_hex_color( (string) get_imagepress_option( 'ip_box_accent' ) );
+    if ( ! $ip_box_accent ) {
+        $ip_box_accent = '#ffffff';
+    }
 
-    $out .= '<div class="ip_box ip_box_' . $element_id . '">
-        <a href="' . esc_url( $ip_image_link ) . '" data-taxonomy="' . esc_attr( wp_strip_all_tags( get_the_term_list( $element_id, 'imagepress_image_category', '', ', ', '' ) ) ) . '" data-src="' . esc_url( $image_attributes[0] ?? '' ) . '"><img src="' . esc_url( $image_attributes[0] ?? '' ) . '" alt="' . esc_attr( get_the_title( $element_id ) ) . '" loading="lazy" decoding="async"></a>
-        <div class="ip_box_top">' . $ip_title_optional . $ip_author_optional . $ip_meta_optional . '</div>
-        <div class="ip_box_bottom">' . $ip_views_optional . $ip_comments . '</div>
+    $dominant_color_hex = '#' . ltrim( (string) get_post_meta( $post_thumbnail_id, 'dominant_color', true ), '#' );
+    if ( ! sanitize_hex_color( $dominant_color_hex ) || strlen( $dominant_color_hex ) !== 7 ) {
+        $dominant_color_hex = '#cccccc';
+    }
+
+    // A fixed image height only for the "Default (equal height rows)" grid; basic and masonry keep natural heights.
+    $image_style = 'border-color:' . $ip_box_accent;
+    if ( (string) get_imagepress_option( 'ip_grid_ui' ) === 'default' ) {
+        $image_height = (int) get_imagepress_option( 'ip_box_height' ) > 0 ? (int) get_imagepress_option( 'ip_box_height' ) : 250;
+        $image_style .= ';height:' . $image_height . 'px';
+    }
+
+    $out = '<div class="ip_box ip_box_' . (int) $element_id . '">
+        <div class="ip-box--inner" style="--dominant-color-hex:' . $dominant_color_hex . ';--dominant-color-hex-50:' . ip_hex_to_rgba_50( $dominant_color_hex ) . ';--ip-box-accent-50:' . ip_hex_to_rgba_50( $ip_box_accent, '#ffffff' ) . '">
+            <a href="' . esc_url( $ip_image_link ) . '" data-taxonomy="' . esc_attr( $ip_term_list ) . '" data-src="' . esc_url( $image_attributes[0] ) . '" title="' . esc_attr( get_the_title( $element_id ) ) . '" class="ip-anchor">
+                <img class="ip-box-img" src="' . esc_url( $image_attributes[0] ) . '" width="' . (int) $image_attributes[1] . '" height="' . (int) $image_attributes[2] . '" alt="' . esc_attr( get_the_title( $element_id ) ) . '" loading="lazy" decoding="async" style="' . esc_attr( $image_style ) . '">
+            </a>
+            <div class="ip-box--icon">
+                <a href="' . esc_url( $ip_image_link ) . '" style="background:' . $dominant_color_hex . '"><span><i class="ip-box--icon-arrow"></i></span></a>
+            </div>
+            <div class="ip-box-top">' .
+                $ip_author_avatar .
+                '<div style="width: ' . ( (int) $get_imagepress_author === 1 ? 'calc(100% - 40px)' : '100%' ) . ';">' .
+                    $ip_title_optional .
+                    $ip_author_name .
+                    $ip_meta_optional .
+                '</div>
+            </div>
+            <div class="ip-box-bottom">' . $ip_views_optional . $ip_comments . '</div>
+        </div>
     </div>';
-    /**/
 
     return $out;
 }

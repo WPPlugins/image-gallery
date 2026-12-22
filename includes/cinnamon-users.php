@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 function cinnamon_count_user_posts_by_type( $userid ) {
     $ip_slug = get_imagepress_option( 'ip_slug' );
 
@@ -12,7 +12,7 @@ function cinnamon_count_user_posts_by_type( $userid ) {
     ];
 
     $query = new WP_Query( $query_args );
-    $count = $query->found_posts;
+    $count = count( $query->posts );
 
     return apply_filters( 'get_usernumposts', $count, $userid );
 }
@@ -34,7 +34,12 @@ function cinnamon_get_related_author_posts($author) {
                 $post_thumbnail_id = get_post_thumbnail_id( $authors_post->ID );
                 $image_attributes  = wp_get_attachment_image_src( $post_thumbnail_id, 'thumbnail' );
 
-                $output .= '<li><a href="' . get_permalink( $authors_post->ID ) . '"><img src="' . $image_attributes[0] . '" width="' . $image_attributes[1] . '" height="' . $image_attributes[2] . ' alt="' . get_the_title( $authors_post->ID ) . '"></a></li>';
+                // Images without a thumbnail are skipped.
+                if ( ! $image_attributes ) {
+                    continue;
+                }
+
+                $output .= '<li><a href="' . esc_url( get_permalink( $authors_post->ID ) ) . '"><img src="' . esc_url( $image_attributes[0] ) . '" width="' . (int) $image_attributes[1] . '" height="' . (int) $image_attributes[2] . '" alt="' . esc_attr( get_the_title( $authors_post->ID ) ) . '"></a></li>';
             }
 
         $output .= '</ul></div>';

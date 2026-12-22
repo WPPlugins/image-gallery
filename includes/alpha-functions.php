@@ -62,7 +62,6 @@ function imagepress_get_discover_filters() {
             <option value="' . imagepress_url_builder( 'oldest', '', '', $query_value ) . '" ' . selected( 'oldest', $sort, false ) . '>' . __( 'Oldest', 'image-gallery' ) . '</option>
             <option value="' . imagepress_url_builder( 'comments', '', '', $query_value ) . '" ' . selected( 'comments', $sort, false ) . '>' . __( 'Most comments', 'image-gallery' ) . '</option>
             <option value="' . imagepress_url_builder( 'views', '', '', $query_value ) . '" ' . selected( 'views', $sort, false ) . '>' . __( 'Most views', 'image-gallery' ) . '</option>
-            <option value="' . imagepress_url_builder( 'likes', '', '', $query_value ) . '" ' . selected( 'likes', $sort, false ) . '>' . __( 'Most liked', 'image-gallery' ) . '</option>
         </select>
 
         <select name="ranger" id="ranger">
@@ -75,7 +74,7 @@ function imagepress_get_discover_filters() {
 
         <select name="taxxxer" id="taxxxer">
             <option value="" ' . selected( '', $tax, false ) . '>' . __( 'Filter by category...', 'image-gallery' ) . '</option>
-            <option value="' . imagepress_url_builder( '', '', 'all', $query_value ) . '">-</a>';
+            <option value="' . imagepress_url_builder( '', '', 'all', $query_value ) . '">-</option>';
 
             $terms = get_terms( 'imagepress_image_category' );
 
@@ -134,11 +133,17 @@ function imagepress_loop( $atts ) {
     } else {
         $ipp = (int) get_imagepress_option( 'ip_ipp' );
     }
+    // Default order from the Configurator "Sort images" setting.
+    $ip_order   = strtoupper( (string) get_imagepress_option( 'ip_order' ) ) === 'ASC' ? 'ASC' : 'DESC';
+    $ip_orderby = in_array( (string) get_imagepress_option( 'ip_orderby' ), [ 'none', 'ID', 'author', 'title', 'name', 'date', 'rand', 'comment_count' ], true ) ? (string) get_imagepress_option( 'ip_orderby' ) : 'date';
+
     $args1 = [
         'post_type'      => $ip_slug,
         'paged'          => $paged,
         'posts_per_page' => $ipp,
         'post_status'    => 'publish',
+        'orderby'        => $ip_orderby,
+        'order'          => $ip_order,
     ];
 
     // Search query arguments
@@ -216,8 +221,8 @@ function imagepress_loop( $atts ) {
     }
 
     if ( isset( $_GET['sort'] ) || isset( $_GET['range'] ) ) {
-        $sort  = (string) trim( $_GET['sort'] );
-        $range = (string) trim( $_GET['range'] );
+        $sort  = trim( (string) ( $_GET['sort'] ?? '' ) );
+        $range = trim( (string) ( $_GET['range'] ?? '' ) );
 
         if ( $sort == 'likes' ) {
             $args1['meta_query'] = [
@@ -280,22 +285,39 @@ function imagepress_loop( $atts ) {
     // Image box appearance
     $ip_box_ui  = sanitize_html_class( (string) get_imagepress_option( 'ip_box_ui' ) );
     $ip_grid_ui = sanitize_html_class( (string) get_imagepress_option( 'ip_grid_ui' ) );
-    $ip_columns = max( 1, (int) ( $columns !== '' ? $columns : get_imagepress_option( 'ip_ipw' ) ) );
+    $ip_columns = (int) ( $columns !== '' ? $columns : get_imagepress_option( 'ip_ipw' ) );
+    $ip_columns = $ip_columns > 0 ? min( 12, $ip_columns ) : 3;
 
-    $out .= '<div id="ip-boxes" class="ip-box-container ip-box-container-' . $ip_box_ui . ' ip-grid-' . $ip_grid_ui . '" style="--ip-columns: ' . $ip_columns . '">';
+    // Empty values mean "never saved": use the same defaults as ImagePress Pro.
+    $ip_box_gap       = (string) get_imagepress_option( 'ip_box_gap' ) === '' ? 8 : (int) get_imagepress_option( 'ip_box_gap' );
+    $ip_box_radius    = (int) get_imagepress_option( 'ip_box_radius' );
+    $ip_box_min_width = (int) get_imagepress_option( 'ip_box_min_width' ) > 0 ? (int) get_imagepress_option( 'ip_box_min_width' ) : 220;
+
+    $ip_width_classes = [
+        'wide'      => 'alignwide',
+        'fullwidth' => 'imagepress-fullwidth',
+    ];
+    $ip_width_class   = $ip_width_classes[ (string) get_imagepress_option( 'ip_grid_width' ) ] ?? 'aligndefault';
+
+    // One image per row stays one column on tablets (the 768px rule switches other grids to 2 columns).
+    $ip_width_class .= ( (int) $ip_columns === 1 ) ? ' ip-cols-1' : '';
+
+    $out .= '<div id="ip-boxes" class="ip-box-container ip-box-container-' . ( $ip_box_ui !== '' ? $ip_box_ui : 'default' ) . ' ip-grid-' . ( $ip_grid_ui !== '' ? $ip_grid_ui : 'default' ) . ' ' . $ip_width_class . '" style="--ip-cols: ' . $ip_columns . '; --ip-gap: ' . $ip_box_gap . 'px; --ip-min-card: ' . $ip_box_min_width . 'px; --ip-radius: ' . $ip_box_radius . 'px">';
     if ( $ip_query->have_posts() ) {
         while ( $ip_query->have_posts() ) {
             $ip_query->the_post();
 
             $out .= ip_render_grid_element( get_the_ID() );
         }
+    }
+    $out .= '</div><div class="ip-clear"></div>';
 
-        // Pagination
+    // Pagination, after the grid so it is never laid out as a card (as in ImagePress Pro).
+    if ( $ip_query->found_posts > 0 ) {
         if ( function_exists( 'pagination' ) && (int) $count == 0 ) {
             $out .= pagination( $ip_query->max_num_pages );
         }
     }
-    $out .= '</div><div class="ip-clear"></div>';
 
     wp_reset_postdata();
 

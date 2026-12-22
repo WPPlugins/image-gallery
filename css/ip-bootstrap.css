@@ -84,66 +84,51 @@ a img {
  * @version 2.0.0
  * @since   7.0.0
  */
-.ip_box {
-    padding: 1px;
-}
-
-/* Grid: "basic" keeps natural heights, "default" equalises rows, "masonry" uses CSS columns. */
-.ip-box-container {
-    --ip-col: var(--ip-columns, 4);
-
-    display: grid;
-    grid-template-columns: repeat(var(--ip-col), minmax(0, 1fr));
-    align-items: stretch;
-
-    &.ip-grid-basic {
-        align-items: start;
-    }
-
-    &.ip-grid-masonry {
-        display: block;
-        columns: var(--ip-col);
-        column-gap: 0;
-
-        .ip_box {
-            break-inside: avoid;
-        }
-    }
-
-    @media (width <= 720px) {
-        --ip-col: 2;
-    }
-
-    @media (width <= 480px) {
-        --ip-col: 1;
-    }
-}
 .ip_box p:empty {
     display: none;
 }
 
-.ip_box_top {
-    background-color: rgba(0, 0, 0, 0.05);
-    padding: 12px 8px;
-}
-.ip_box_top .name {
-    font-size: 12px;
+.ip-box-top {
+    display: flex;
+    gap: 0.5em;
+    justify-content: space-between;
 }
 
-.ip_box_bottom {
+.profile-hub-container .ip-box-top .avatar,
+.ip-box-top .avatar {
+    max-width: none;
+    width: auto;
+    height: 40px;
+    border-radius: 100%;
+}
+
+.ip-box-top {
+    background-color: rgba(0, 0, 0, 0.05);
+    padding: 1em 1em;
+}
+.ip-box-top .name {
+    font-size: 13px;
+}
+.ip-box-top .name .avatar {
+    border-radius: 100%;
+    width: 16px;
+    height: 16px;
+}
+
+.ip-box-bottom {
     background-color: rgba(0, 0, 0, 0.1);
     padding: 8px;
     text-align: right;
     margin: 0;
     font-size: 80%;
 }
-.ip_box_bottom i,
-.ip_box_bottom span {
+.ip-box-bottom i,
+.ip-box-bottom span {
     margin: 0 0 0 4px;
 }
 
-.ip_box_top:empty,
-.ip_box_bottom:empty {
+.ip-box-top:empty,
+.ip-box-bottom:empty {
     display: none;
 }
 
@@ -151,23 +136,20 @@ a img {
     text-decoration: none;
 }
 
-.ip_box img {
+.entry .ip_box img.ip-box-img,
+.ip_box img.ip-box-img {
+    /* Placeholder colour while the image loads (set per card); themes with a matte override it */
+    background-color: var(--dominant-color-hex, #cccccc);
     display: block;
     width: 100%;
-    height: auto;
+    height: 100%;
     border: 0;
     padding: 0;
     opacity: 1;
     margin: 0;
     border-radius: 0;
     box-shadow: none;
-}
-
-.ip_box img {
-    margin: 0;
-}
-.ip_box img:hover {
-    opacity: 0.75;
+    object-fit: cover;
 }
 
 .imagecategory {
@@ -181,54 +163,41 @@ a img {
 .imagetitle {
     display: block;
     font-size: 15px;
+    font-weight: 600;
     line-height: 1.5;
-    margin: 0 0 10px 0;
-    height: 46px;
-    overflow: hidden;
+}
+
+.ip-box-container {
+    display: grid;
+    grid-gap: 8px;
+}
+.ip-box-container .ip_box .ip-box--inner {
+    position: relative;
+    height: 100%;
 }
 
 /*
  * Image grid: Overlay theme
  */
-.ip-box-container-overlay .ip_box {
-    margin: 0;
-    position: relative;
-}
-.ip-box-container-overlay .ip_box_bottom {
-    background: -webkit-gradient(
-        linear,
-        left top,
-        left bottom,
-        from(rgba(0, 0, 0, 0.5)),
-        to(rgba(0, 0, 0, 0))
-    );
-    background: -webkit-linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0));
-    background: -o-linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0));
+.ip-box-container-arrow .ip-box-bottom,
+.ip-box-container-clear .ip-box-bottom,
+.ip-box-container-overlay .ip-box-bottom {
     background: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0));
     color: #ffffff;
     position: absolute;
     top: 0;
     left: 0;
     right: 0;
-    margin: 1px;
 }
-.ip-box-container-overlay .ip_box_top {
-    background: -webkit-gradient(
-        linear,
-        left top,
-        left bottom,
-        from(rgba(0, 0, 0, 0)),
-        to(rgba(0, 0, 0, 1))
-    );
-    background: -webkit-linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 1));
-    background: -o-linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 1));
-    background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 1));
+.ip-box-container-arrow .ip-box-top,
+.ip-box-container-clear .ip-box-top,
+.ip-box-container-overlay .ip-box-top {
+    background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.5));
     color: #ffffff;
     position: absolute;
     bottom: 0;
     left: 0;
     right: 0;
-    margin: 1px;
 }
 .ip-box-container-overlay .imagetitle {
     height: auto;
@@ -236,8 +205,421 @@ a img {
 }
 
 /*
+ * Image grid: Overlay #2 theme
+ */
+.ip-box-container-overlay-2 .ip-box-bottom {
+    background: linear-gradient(rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.25));
+    color: #ffffff;
+    position: absolute;
+    top: 0.5em;
+    left: 0.5em;
+    right: auto;
+    border-radius: 48px;
+    backdrop-filter: blur(4px);
+}
+.ip-box-container-overlay-2 .ip-box-top {
+    background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.5));
+    color: #ffffff;
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+}
+.ip-box-container-overlay-2 .ip-box-top a,
+.ip-box-container-overlay-2 .ip-box-bottom a {
+    color: #ffffff;
+}
+
+.ip-box-container-overlay-2 .ip-box-top .avatar {
+    background: linear-gradient(rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.25));
+    padding: 0.5em;
+    backdrop-filter: blur(4px);
+}
+
+/*
+ * Image grid: Overlay #3 theme
+ */
+.ip-box-container-overlay-3 .ip_box:hover .ip-box--inner::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: var(--dominant-color-hex-50);
+}
+.ip-box-container-overlay-3 .ip-box-top,
+.ip-box-container-overlay-3 .ip-box-bottom {
+    background: none;
+    color: #ffffff;
+    position: absolute;
+    left: 0;
+    right: 0;
+    opacity: 0;
+    transition: opacity 0.25s ease-out;
+}
+.ip-box-container-overlay-3 .ip-box-top {
+    bottom: 0;
+}
+.ip-box-container-overlay-3 .ip-box-bottom {
+    top: 0;
+}
+.ip-box-container-overlay-3 .ip-box-top a,
+.ip-box-container-overlay-3 .ip-box-bottom a {
+    color: #ffffff;
+}
+
+.ip-box-container-overlay-3 .ip_box .ip-box--inner:hover .ip-box-bottom,
+.ip-box-container-overlay-3 .ip_box .ip-box--inner:hover .ip-box-top {
+    opacity: 1;
+}
+
+/*
+ * Image grid: Overlay #4 theme
+ */
+.ip-box-container-overlay-4 .ip_box:hover .ip-box--inner::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: var(--ip-box-accent-50);
+}
+.ip-box-container-overlay-4 .ip-box-top,
+.ip-box-container-overlay-4 .ip-box-bottom {
+    background: none;
+    color: #ffffff;
+    position: absolute;
+    left: 0;
+    right: 0;
+    opacity: 0;
+    transition: opacity 0.25s ease-out;
+}
+.ip-box-container-overlay-4 .ip-box-top {
+    bottom: 0;
+}
+.ip-box-container-overlay-4 .ip-box-bottom {
+    top: 0;
+}
+.ip-box-container-overlay-4 .ip-box-top a,
+.ip-box-container-overlay-4 .ip-box-bottom a {
+    color: #ffffff;
+}
+
+.ip-box-container-overlay-4 .ip_box .ip-box--inner:hover .ip-box-bottom,
+.ip-box-container-overlay-4 .ip_box .ip-box--inner:hover .ip-box-top {
+    opacity: 1;
+}
+
+/*
+ * Image grid: Clear theme
+ */
+.ip-box-container-clear .ip-box-bottom,
+.ip-box-container-clear .ip-box-top {
+    opacity: 0;
+    transition: opacity 0.25s ease-out;
+}
+.ip-box-container-clear .ip_box .ip-box--inner:hover .ip-box-bottom,
+.ip-box-container-clear .ip_box .ip-box--inner:hover .ip-box-top {
+    opacity: 1;
+}
+
+/*
+ * Image grid: Arrow theme
+ */
+.ip-box--icon {
+    display: none;
+}
+.ip-box-container-arrow .ip-box--icon {
+    display: block;
+    position: absolute;
+    z-index: 1;
+    bottom: -0.375rem;
+    right: -0.375rem;
+    width: 6rem;
+    height: 6rem;
+    background: var(--clr);
+    border-top-left-radius: 50%;
+}
+.ip-box-container-arrow .ip-box--icon:hover a {
+    transform: scale(1.1);
+}
+.ip-box-container-arrow .ip-box--icon::before {
+    position: absolute;
+    content: "";
+    bottom: 0.375rem;
+    left: -1.25rem;
+    background: transparent;
+    width: 1.25rem;
+    height: 1.25rem;
+    border-bottom-right-radius: 1.25rem;
+    box-shadow: 0.313rem 0.313rem 0 0.313rem var(--clr);
+}
+.ip-box-container-arrow .ip-box--icon::after {
+    position: absolute;
+    content: "";
+    top: -1.25rem;
+    right: 0.375rem;
+    background: transparent;
+    width: 1.25rem;
+    height: 1.25rem;
+    border-bottom-right-radius: 1.25rem;
+    box-shadow: 0.313rem 0.313rem 0 0.313rem var(--clr);
+}
+.ip-box-container-arrow .ip-box--icon a {
+    position: absolute;
+    inset: 0.625rem;
+    background: #ffffff;
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    transition: 0.3s;
+}
+.ip-box-container-arrow .ip-box--icon a span {
+    color: #444;
+}
+.ip-box-container-arrow .ip-box--icon-arrow {
+    border: solid black;
+    border-width: 0 3px 3px 0;
+    display: inline-block;
+    padding: 3px;
+    transform: rotate(-45deg);
+}
+.ip-box-container-arrow .ip-box-bottom,
+.ip-box-container-arrow .ip-box-top {
+    opacity: 0;
+    transition: opacity 0.25s ease-out;
+}
+.ip-box-container-arrow .ip_box .ip-box--inner:hover .ip-box-bottom,
+.ip-box-container-arrow .ip_box .ip-box--inner:hover .ip-box-top {
+    opacity: 1;
+}
+
+/*
+ * Image grid: Modern theme
+ */
+.ip-box-container-modern .ip_box {
+    box-shadow: 0px 10px 40px rgba(0, 0, 0, 0.15);
+}
+.ip-box-container-modern .ip_box .ip-box--inner {
+    display: flex;
+    flex-direction: column;
+}
+.ip-box-container-modern .ip_box img.ip-box-img {
+    border-radius: 24px;
+    box-shadow: 0px 10px 40px rgba(0, 0, 0, 0.15);
+    border: 10px solid #fff;
+    transition: opacity 0.25s ease-out;
+
+    order: 1;
+}
+.ip-box-container-modern .ip-box-top {
+    background-color: transparent;
+    padding: 16px 16px;
+
+    order: 3;
+}
+.ip-box-container-modern .ip-box-bottom {
+    position: relative;
+
+    background-color: transparent;
+    background: linear-gradient(45deg, rgba(0, 0, 0, 0.5), transparent);
+    text-align: left;
+    font-size: 80%;
+
+    margin: -46px 10px 18px 10px;
+    border-radius: 14px;
+    color: #ffffff;
+
+    order: 2;
+}
+.ip-box-container-modern .imagetitle {
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.25;
+    height: auto;
+    overflow: visible;
+}
+
+/*
+ * Image grid: Windsor theme
+ */
+.ip-box-container-windsor .ip-box-top {
+    background-color: transparent;
+}
+.ip-box-container-windsor .ip-box-top .imagetitle {
+    font-size: 18px;
+    font-weight: 300;
+    line-height: 1.25;
+}
+.ip-box-container-windsor .ip-box-top .name {
+    font-weight: 300;
+}
+.ip-box-container-windsor .ip-box-bottom {
+    background-color: transparent;
+    position: absolute;
+    left: 0;
+    top: 0;
+    opacity: 0.6;
+    transition: opacity 0.25s ease-out;
+}
+.ip-box-container-windsor .ip_box:hover .ip-box-bottom {
+    opacity: 1;
+}
+
+/*
+ * Image grid: Slide Film theme
+ */
+.ip-box-container-slide-film img.ip-box-img,
+.entry .ip-box-container-slide-film .ip_box img.ip-box-img,
+.ip-box-container-slide-film .ip_box img.ip-box-img {
+    background-color: #ffffff;
+    padding: 32px;
+    transition: padding 0.6s cubic-bezier(0.5, 1, 0.89, 1);
+}
+.ip-box-container-slide-film .ip-box-top {
+    background-color: transparent;
+    position: absolute;
+    top: 0;
+    left: 0;
+    opacity: 0;
+
+    transform: translateY(-100%);
+
+    transition:
+        opacity,
+        transform 0.6s cubic-bezier(0.5, 1, 0.89, 1);
+}
+.ip-box-container-slide-film .ip-box-bottom {
+    background-color: transparent;
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    opacity: 0;
+
+    transform: translateY(100%);
+
+    transition:
+        opacity,
+        transform 0.6s cubic-bezier(0.5, 1, 0.89, 1);
+}
+.ip-box-container-slide-film .ip_box:hover .ip-box-top,
+.ip-box-container-slide-film .ip_box:hover .ip-box-bottom {
+    opacity: 1;
+    transform: translateY(0);
+}
+.ip-box-container-slide-film .ip_box:hover img.ip-box-img {
+    padding: 16px;
+    mix-blend-mode: luminosity;
+}
+
+/*
+ * Image grid: Art Gallery theme
+ */
+.ip-box-container-art-gallery img.ip-box-img,
+.entry .ip-box-container-art-gallery .ip_box img.ip-box-img,
+.ip-box-container-art-gallery .ip_box img.ip-box-img {
+    background-color: #ffffff;
+    padding: 32px;
+}
+.ip-box-container-art-gallery .ip-box-bottom {
+    text-align: left;
+}
+
+/*
  * Image grid: Default theme
  */
+.ip-box-container-default .ip_box img.ip-box-img:hover {
+    opacity: 0.75;
+}
+
+.ip-main.ip-main--wide#content {
+    width: 100%;
+    padding: 0 2em;
+}
+.ip-main iframe {
+    margin: 16px 0;
+    max-width: 100%;
+}
+
+/*
+ * Grid columns, gap and radius from the Configurator (set as variables on #ip-boxes).
+ * Columns shrink when a card would be narrower than the minimum card width.
+ * "basic" keeps natural heights, "default" uses the card height, "masonry" uses CSS columns.
+ */
+.ip-box-container {
+    --ip-cols: 3;
+    --ip-gap: 8px;
+    --ip-min-card: 220px;
+    --ip-radius: 0px;
+
+    grid-template-columns: repeat(
+        auto-fit,
+        minmax(
+            min(100%, max(var(--ip-min-card), calc((100% - (var(--ip-cols) - 1) * var(--ip-gap)) / var(--ip-cols)))),
+            1fr
+        )
+    );
+    gap: var(--ip-gap);
+
+    .ip_box {
+        border-radius: var(--ip-radius);
+        overflow: hidden;
+    }
+
+    &.ip-grid-basic {
+        align-items: start;
+    }
+
+    &.ip-grid-basic .ip_box img.ip-box-img,
+    &.ip-grid-masonry .ip_box img.ip-box-img {
+        height: auto;
+    }
+
+    &.ip-grid-masonry {
+        display: block;
+        columns: var(--ip-cols) var(--ip-min-card);
+        column-gap: var(--ip-gap);
+
+        .ip_box {
+            break-inside: avoid;
+            margin-bottom: var(--ip-gap);
+        }
+    }
+
+    /* Small screens: 2 columns, then 1, like ImagePress Pro (the inline variables cannot be overridden here).
+       Grids set to 1 per row (ip-cols-1) keep one column. */
+    @media (width <= 768px) {
+        &:not(.ip-cols-1) {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        &.ip-grid-masonry:not(.ip-cols-1) {
+            columns: 2;
+        }
+    }
+
+    @media (width <= 480px) {
+        grid-template-columns: minmax(0, 1fr);
+
+        &.ip-grid-masonry {
+            columns: 1;
+        }
+    }
+}
+
+/* Grid width "Fullwidth": break out of the content column. */
+.imagepress-fullwidth {
+    box-sizing: border-box;
+    position: relative;
+    width: 100vw !important;
+    max-width: initial;
+    left: 50%;
+    right: 50%;
+    margin: 0 -50vw;
+}
 
 .ip-main iframe {
     margin: 16px 0;

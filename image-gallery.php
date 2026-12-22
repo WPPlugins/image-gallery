@@ -3,7 +3,7 @@
 Plugin Name: ImagePress – Front-End Photo Uploads & Member Galleries
 Plugin URI: https://getbutterfly.com/
 Description: Let members upload photos from the front end, moderate them, and show them in responsive galleries.
-Version: 1.5.0
+Version: 1.6.0
 Requires at least: 6.3
 Requires PHP: 7.0
 Author: Ciprian Popescu
@@ -35,7 +35,7 @@ if ( ! function_exists( 'add_filter' ) ) {
     exit();
 }
 
-define( 'IP_PLUGIN_VERSION', '1.5.0' );
+define( 'IP_PLUGIN_VERSION', '1.6.0' );
 define( 'IP_PLUGIN_URL', WP_PLUGIN_URL . '/' . dirname( plugin_basename( __FILE__ ) ) );
 define( 'IP_PLUGIN_PATH', WP_PLUGIN_DIR . '/' . dirname( plugin_basename( __FILE__ ) ) );
 define( 'IP_PLUGIN_FILE_PATH', WP_PLUGIN_DIR . '/' . plugin_basename( __FILE__ ) );
@@ -124,6 +124,7 @@ add_filter( 'the_content', 'imagepress_content_filter' );
 add_shortcode( 'imagepress-add', 'imagepress_add' );
 
 add_image_size( 'imagepress_sq_std', 250, 250, true );
+add_image_size( 'imagepress_sq_lrg', 480, 480, true );
 add_image_size( 'imagepress_pt_std', 250, 375, true );
 add_image_size( 'imagepress_ls_std', 375, 250, true );
 
@@ -246,10 +247,10 @@ function imagepress_add( $atts ) {
             }
 
             // Always moderate this category
-            $moderated_category = get_imagepress_option( 'ip_cat_moderation_include' );
+            $moderated_category = (int) get_option( 'imagepress_cat_moderation_include' );
 
             if ( ! empty( $moderated_category ) ) {
-                if ( (int) $_POST['imagepress_image_category'] === (int) $moderated_category ) {
+                if ( isset( $_POST['imagepress_image_category'] ) && (int) $_POST['imagepress_image_category'] === (int) $moderated_category ) {
                     $ip_post                = [];
                     $ip_post['ID']          = $post_id;
                     $ip_post['post_status'] = 'pending';
@@ -265,8 +266,8 @@ function imagepress_add( $atts ) {
 
             $ip_upload_redirection = get_imagepress_option( 'ip_upload_redirection' );
             if ( ! empty( $ip_upload_redirection ) ) {
-                wp_redirect( get_imagepress_option( 'ip_upload_redirection' ) );
-                exit;
+                // The page has already started printing here, so a header redirect would fail.
+                return '<script>window.location.href=' . wp_json_encode( esc_url_raw( $ip_upload_redirection ) ) . ';</script>';
             }
         }
 
@@ -282,16 +283,7 @@ function imagepress_add( $atts ) {
         ( (int) get_imagepress_option( 'ip_registration' ) === 0 && is_user_logged_in() ) ||
         (int) get_imagepress_option( 'ip_registration' ) === 1
     ) {
-        if ( isset( $_POST['imagepress_image_caption'] ) && isset( $_POST['imagepress_image_category'] ) ) {
-            $out                             .= imagepress_get_upload_image_form(
-                $imagepress_image_caption     = sanitize_text_field( wp_unslash( $_POST['imagepress_image_caption'] ) ),
-                $imagepress_image_category    = sanitize_text_field( wp_unslash( $_POST['imagepress_image_category'] ) ),
-                $imagepress_image_description = sanitize_text_field( wp_unslash( $_POST['imagepress_image_description'] ) ),
-                $category
-            );
-        } else {
-            $out .= imagepress_get_upload_image_form( '', '', '', $category );
-        }
+        $out .= imagepress_get_upload_image_form( '', '', '', $category );
     }
 
     return $out;
@@ -300,7 +292,8 @@ function imagepress_add( $atts ) {
 function imagepress_jpeg_quality( $quality, $context ) {
     $ip_quality = (int) get_imagepress_option( 'ip_max_quality' );
 
-    return $ip_quality;
+    // An empty setting keeps the WordPress quality instead of encoding every JPEG at quality 0.
+    return $ip_quality > 0 ? min( 100, $ip_quality ) : $quality;
 }
 add_filter( 'jpeg_quality', 'imagepress_jpeg_quality', 10, 2 );
 
@@ -407,7 +400,7 @@ function imagepress_get_upload_image_form( $imagepress_image_caption, $imagepres
     if ( (int) $ip_upload_tos === 1 && ! empty( $ip_upload_tos_content ) ) {
         $oninvalid = get_imagepress_option( 'ip_upload_tos_error' );
 
-        $out .= '<p><input type="checkbox" id="imagepress_agree" name="imagepress_agree" value="1" onchange="this.setCustomValidity(validity.valueMissing ? \'' . $oninvalid . '\' : \'\');" required> ';
+        $out .= '<p><input type="checkbox" id="imagepress_agree" name="imagepress_agree" value="1" onchange="this.setCustomValidity(validity.valueMissing ? \'' . esc_js( $oninvalid ) . '\' : \'\');" required> ';
 
         if ( ! empty( $ip_upload_tos_url ) ) {
                 $out .= '<a href="' . $ip_upload_tos_url . '" target="_blank">' . $ip_upload_tos_content . '</a>';
@@ -416,11 +409,11 @@ function imagepress_get_upload_image_form( $imagepress_image_caption, $imagepres
         }
 
                         $out .= '</p>
-                <script>document.getElementById("imagepress_agree").setCustomValidity("' . $oninvalid . '");</script>';
+                <script>document.getElementById("imagepress_agree").setCustomValidity("' . esc_js( $oninvalid ) . '");</script>';
     }
 
             $out .= '<p>
-                <input type="submit" id="imagepress_submit" name="imagepress_submit" value="' . $ip_upload_label . '" class="button noir-secondary"> <span id="ipload"></span>
+                <input type="submit" id="imagepress_submit" name="imagepress_submit" value="' . esc_attr( $ip_upload_label ) . '" class="button noir-secondary"> <span id="ipload"></span>
             </p>
         </form>
     </div>';
@@ -460,8 +453,15 @@ register_deactivation_hook( __FILE__, 'imagepress_deactivate' );
 
 // enqueue admin scripts and styles
 add_action( 'admin_enqueue_scripts', 'ip_enqueue_color_picker' );
-function ip_enqueue_color_picker() {
+function ip_enqueue_color_picker( $hook_suffix ) {
     wp_enqueue_style( 'imagepress', plugins_url( 'css/ip-admin.css', __FILE__ ), [], IP_PLUGIN_VERSION );
+
+    // The card accent colour (Configurator tab) uses the WordPress colour picker.
+    if ( str_contains( (string) $hook_suffix, 'imagepress_admin_page' ) ) {
+        wp_enqueue_style( 'wp-color-picker' );
+        wp_enqueue_script( 'wp-color-picker' );
+        wp_add_inline_script( 'wp-color-picker', 'jQuery( function ( $ ) { $( ".ip-color-picker" ).wpColorPicker(); } );' );
+    }
 }
 
 
@@ -512,7 +512,23 @@ function imagepress_enqueue_assets() {
 
 function imagepress_notify_status( $new_status, $old_status, $post ) {
     global $current_user;
+
+    // Only ImagePress images, and only when the status really changes.
+    if ( $post->post_type !== get_imagepress_option( 'ip_slug' ) || $new_status === $old_status ) {
+        return;
+    }
+
     $contributor = get_userdata( $post->post_author );
+
+    // Guest uploads have no user account: the admin still gets the pending email, nobody else.
+    if ( ! $contributor ) {
+        $contributor = (object) [
+            'ID'           => 0,
+            'display_name' => __( 'Guest', 'image-gallery' ),
+            'user_login'   => '',
+            'user_email'   => '',
+        ];
+    }
 
     $headers[] = "MIME-Version: 1.0\r\n";
     $headers[] = 'Content-Type: text/html; charset="' . get_option( 'blog_charset' ) . "\"\r\n";

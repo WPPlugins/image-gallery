@@ -2,8 +2,14 @@
 $option_array = [
     // Configurator tab
     'ip_box_ui'                      => 'default',
+    'ip_box_height'                  => 250,
+    'ip_box_radius'                  => 0,
+    'ip_box_gap'                     => 8,
+    'ip_box_accent'                  => '#ffffff',
     'ip_grid_ui'                     => 'default',
+    'ip_grid_width'                  => 'default',
     'ip_ipw'                         => 5,
+    'ip_box_min_width'               => 220,
     'ip_ipp'                         => 20,
     'ip_order'                       => 'DESC',
     'ip_orderby'                     => 'date',
@@ -41,14 +47,12 @@ $option_array = [
     'ip_moderate'                    => 1,
     'ip_registration'                => 1,
     'ip_click_behaviour'             => 'custom',
-    'ip_cat_moderation_include'      => '',
     'ip_upload_redirection'          => '',
-    'ip_delete_redirection'          => '',
     'ip_notification_email'          => '',
 
     // Authors tab
-    'approvednotification'           => 1,
-    'declinednotification'           => 1,
+    'approvednotification'           => 'yes',
+    'declinednotification'           => 'yes',
 
     // Upload tab
     'ip_upload_tos'                  => 0,
@@ -60,6 +64,10 @@ $option_array = [
     'ip_global_upload_limit_message' => 'You have reached the maximum number of images allowed.',
     'ip_cat_exclude'                 => '',
     'ip_max_quality'                 => 100,
+
+    // Image Settings tab
+    'ip_template_page_width'         => 0,
+    'ip_image_size_single'           => 'full',
 ];
 
 add_option( 'imagepress', $option_array );

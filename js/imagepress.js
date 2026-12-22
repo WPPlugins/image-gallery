@@ -78,14 +78,3 @@ if (uploader) {
         location.href = event.target.value;
     });
 });
-
-if (document.getElementById('ip-sorter-primary')) {
-    const params = new URLSearchParams(location.search);
-    const query = `?${[...params].map(([key, value]) => `${key}=${value}`).join('&')}`;
-
-    [['sort', 'sorter'], ['range', 'ranger'], ['t', 'taxxxer']].forEach(([param, id]) => {
-        if (params.get(param)) {
-            document.getElementById(id).value = query;
-        }
-    });
-}
