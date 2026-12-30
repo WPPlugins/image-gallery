@@ -142,6 +142,7 @@ function imagepress_loop( $atts ) {
         'paged'          => $paged,
         'posts_per_page' => $ipp,
         'post_status'    => 'publish',
+        'has_password'   => false, // Password-protected images are never listed.
         'orderby'        => $ip_orderby,
         'order'          => $ip_order,
     ];
@@ -202,8 +203,8 @@ function imagepress_loop( $atts ) {
     }
 
     // Most viewed images; images with no views yet are listed last instead of being left out
-    if ( (string) $sort === 'views' ) {
-        $args1['meta_query'] = [
+    $views_query = [
+        'meta_query' => [
             'relation'    => 'OR',
             'ip_views'    => [
                 'key'  => 'post_views_count',
@@ -213,11 +214,14 @@ function imagepress_loop( $atts ) {
                 'key'     => 'post_views_count',
                 'compare' => 'NOT EXISTS',
             ],
-        ];
-        $args1['orderby']    = [
+        ],
+        'orderby'    => [
             'ip_views' => 'DESC',
             'date'     => 'DESC',
-        ];
+        ],
+    ];
+    if ( (string) $sort === 'views' ) {
+        $args1 = array_merge( $args1, $views_query );
     }
 
     if ( isset( $_GET['sort'] ) || isset( $_GET['range'] ) ) {
@@ -232,12 +236,7 @@ function imagepress_loop( $atts ) {
             $args1['orderby']    = 'meta_value_num';
             $args1['order']      = 'DESC';
         } elseif ( $sort == 'views' ) {
-            $args1['meta_query'] = [
-                'key' => 'post_views_count',
-            ];
-            $args1['meta_key']   = 'post_views_count';
-            $args1['orderby']    = 'meta_value_num';
-            $args1['order']      = 'DESC';
+            $args1 = array_merge( $args1, $views_query );
         } elseif ( $sort == 'comments' ) {
             $args1['orderby'] = 'comment_count';
             $args1['order']   = 'DESC';
@@ -314,8 +313,8 @@ function imagepress_loop( $atts ) {
 
     // Pagination, after the grid so it is never laid out as a card (as in ImagePress Pro).
     if ( $ip_query->found_posts > 0 ) {
-        if ( function_exists( 'pagination' ) && (int) $count == 0 ) {
-            $out .= pagination( $ip_query->max_num_pages );
+        if ( (int) $count === 0 ) {
+            $out .= imagepress_pagination( $ip_query->max_num_pages );
         }
     }
 
@@ -340,7 +339,7 @@ function imagepress_loop( $atts ) {
 /*
  * ImagePress numbered pagination
  */
-function pagination( $pages = '', $range = 2 ) {
+function imagepress_pagination( $pages = '', $range = 2 ) {
     global $paged;
 
     $showitems = ( $range * 2 ) + 1;

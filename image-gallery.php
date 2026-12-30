@@ -3,7 +3,7 @@
 Plugin Name: ImagePress – Front-End Photo Uploads & Member Galleries
 Plugin URI: https://getbutterfly.com/
 Description: Let members upload photos from the front end, moderate them, and show them in responsive galleries.
-Version: 1.6.0
+Version: 1.6.2
 Requires at least: 6.3
 Requires PHP: 7.0
 Author: Ciprian Popescu
@@ -35,7 +35,7 @@ if ( ! function_exists( 'add_filter' ) ) {
     exit();
 }
 
-define( 'IP_PLUGIN_VERSION', '1.6.0' );
+define( 'IP_PLUGIN_VERSION', '1.6.2' );
 define( 'IP_PLUGIN_URL', WP_PLUGIN_URL . '/' . dirname( plugin_basename( __FILE__ ) ) );
 define( 'IP_PLUGIN_PATH', WP_PLUGIN_DIR . '/' . dirname( plugin_basename( __FILE__ ) ) );
 define( 'IP_PLUGIN_FILE_PATH', WP_PLUGIN_DIR . '/' . plugin_basename( __FILE__ ) );
@@ -72,13 +72,7 @@ function imagepress_menu() {
     $submenu[ 'edit.php?post_type=' . get_imagepress_option( 'ip_slug' ) ][] = [ '<span style="color: #f6e58d;">Documentation</span>', 'manage_options', 'https://getbutterfly.com/support/documentation/imagepress/' ];
     $submenu[ 'edit.php?post_type=' . get_imagepress_option( 'ip_slug' ) ][] = [ '<span style="color: #badc58;">Upgrade</span>', 'manage_options', 'https://getbutterfly.com/wordpress-plugins/imagepress/' ];
 
-    $args = [
-        'post_type'   => get_imagepress_option( 'ip_slug' ),
-        'post_status' => 'pending',
-        'showposts'   => -1,
-    ];
-
-    $draft_ip_links = get_posts( $args ) ? count( get_posts( $args ) ) : 0;
+    $draft_ip_links = (int) ( wp_count_posts( get_imagepress_option( 'ip_slug' ) )->pending ?? 0 );
 
     if ( $draft_ip_links ) {
         foreach ( $menu as $key => $value ) {
@@ -107,7 +101,8 @@ add_filter( 'widget_text', 'do_shortcode' );
 function imagepress_content_filter( $content ) {
     $ip_slug = get_imagepress_option( 'ip_slug' );
 
-    if ( is_singular() && is_main_query() && in_the_loop() && get_post_type() === (string) $ip_slug ) {
+    // A password-protected image keeps the WordPress password form until the password is entered.
+    if ( is_singular() && is_main_query() && in_the_loop() && get_post_type() === (string) $ip_slug && ! post_password_required() ) {
         $new_content  = ip_main_return( get_the_ID() );
         $new_content .= ip_related();
 
@@ -211,12 +206,12 @@ function imagepress_add( $atts ) {
         $ip_image_caption = uniqid();
 
         if ( ! empty( $_POST['imagepress_image_caption'] ) ) {
-            $ip_image_caption = sanitize_text_field( wp_unslash( $_POST['imagepress_image_caption'] ) );
+            $ip_image_caption = imagepress_encode_brackets( sanitize_text_field( wp_unslash( $_POST['imagepress_image_caption'] ) ) );
         }
 
         $user_image_data = [
             'post_title'   => $ip_image_caption,
-            'post_content' => sanitize_text_field( wp_unslash( $_POST['imagepress_image_description'] ?? '' ) ),
+            'post_content' => imagepress_encode_brackets( sanitize_text_field( wp_unslash( $_POST['imagepress_image_description'] ?? '' ) ) ),
             'post_status'  => $ip_status,
             'post_author'  => $ip_image_author,
             'post_type'    => get_imagepress_option( 'ip_slug' ),
@@ -240,7 +235,13 @@ function imagepress_add( $atts ) {
 
         if ( ! empty( $_FILES['imagepress_image_file'] ) ) {
             $post_id = wp_insert_post( $user_image_data );
-            imagepress_process_image( 'imagepress_image_file', $post_id );
+
+            // Without its file the image post is of no use.
+            if ( ! imagepress_process_image( 'imagepress_image_file', $post_id ) ) {
+                wp_delete_post( $post_id, true );
+
+                return '<p class="message noir-error" role="alert">' . esc_html__( 'The image could not be uploaded. Please try again.', 'image-gallery' ) . '</p>' . imagepress_get_upload_image_form( '', '', '', $category );
+            }
 
             if ( isset( $_POST['imagepress_image_category'] ) ) {
                 wp_set_object_terms( $post_id, (int) $_POST['imagepress_image_category'], 'imagepress_image_category' );
@@ -260,9 +261,12 @@ function imagepress_add( $atts ) {
             }
             //
 
-            $headers[] = "MIME-Version: 1.0\r\n";
-            $headers[] = 'Content-Type: text/html; charset="' . get_option( 'blog_charset' ) . "\"\r\n";
-            wp_mail( $notification_email, $notification_subject, $notification_message, $headers );
+            // Pending images already send the "pending review" email (imagepress_notify_status()).
+            if ( get_post_status( $post_id ) !== 'pending' ) {
+                $headers[] = "MIME-Version: 1.0\r\n";
+                $headers[] = 'Content-Type: text/html; charset="' . get_option( 'blog_charset' ) . "\"\r\n";
+                wp_mail( $notification_email, $notification_subject, $notification_message, $headers );
+            }
 
             $ip_upload_redirection = get_imagepress_option( 'ip_upload_redirection' );
             if ( ! empty( $ip_upload_redirection ) ) {
@@ -295,7 +299,6 @@ function imagepress_jpeg_quality( $quality, $context ) {
     // An empty setting keeps the WordPress quality instead of encoding every JPEG at quality 0.
     return $ip_quality > 0 ? min( 100, $ip_quality ) : $quality;
 }
-add_filter( 'jpeg_quality', 'imagepress_jpeg_quality', 10, 2 );
 
 
 
@@ -308,7 +311,10 @@ function imagepress_process_image( $file, $post_id, $feature = 1 ) {
     require_once ABSPATH . 'wp-admin/includes/file.php';
     require_once ABSPATH . 'wp-admin/includes/media.php';
 
+    // The quality setting is for ImagePress uploads only, not for every image on the site.
+    add_filter( 'jpeg_quality', 'imagepress_jpeg_quality', 10, 2 );
     $attachment_id = media_handle_upload( $file, $post_id );
+    remove_filter( 'jpeg_quality', 'imagepress_jpeg_quality', 10 );
 
     if ( is_wp_error( $attachment_id ) ) {
         return 0;
@@ -438,7 +444,9 @@ function imagepress_get_image_categories_dropdown( $taxonomy, $selected ) {
 }
 
 function imagepress_activate() {
-    // Nothing to see here
+    // Without this, image pages give a 404 on a new install.
+    imagepress_registration();
+    flush_rewrite_rules();
 }
 
 function imagepress_deactivate() {

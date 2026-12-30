@@ -23,6 +23,7 @@ function cinnamon_get_related_author_posts($author) {
     $authors_posts = get_posts(array(
         'author' => $author,
         'posts_per_page' => 9,
+        'has_password' => false, // Password-protected images are never listed.
         'post_type' => $ip_slug
     ));
 

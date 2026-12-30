@@ -5,7 +5,7 @@ Website: https://getbutterfly.com/
 Tags: user submitted, frontend upload, photo contest, image upload, gallery
 Requires at least: 6.3
 Tested up to: 7.2
-Stable tag: 1.6.0
+Stable tag: 1.6.2
 Requires PHP: 7.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
@@ -132,6 +132,23 @@ Yes. The gallery and form use your theme's fonts and colours and adapt to phones
 7. Upload settings: file size, terms and conditions, and per-user and site-wide upload limits
 
 == Changelog ==
+= 1.6.2 =
+* SECURITY: Password-protected images are no longer shown in galleries and related images, and their page asks for the password (reported by Neil Feng)
+
+= 1.6.1 =
+* SECURITY: Shortcodes typed in the title or description of an uploaded image are shown as text
+* SECURITY: New installs only accept uploads from registered users and moderate them, as the Setup tab recommends; existing settings do not change
+* FIX: Image pages gave a 404 on new installs until the permalinks were saved
+* FIX: Fatal error with themes that have their own `pagination()` function
+* FIX: A failed upload no longer creates an empty image and says "Image uploaded!"
+* FIX: The Delete button on the image page also removes the file from the Media Library, and works after an update
+* FIX: Moderated uploads sent two emails to the administrator
+* FIX: "More by the same author" showed everyone's images for guest uploads
+* FIX: "Most views" lists the images with no views last instead of leaving them out
+* FIX: Empty heading on image pages
+* PERFORMANCE: The image quality setting only applies to ImagePress uploads, not to every JPEG on the site
+* PERFORMANCE: Fewer database queries in the admin menu and no database writes when a gallery is shown
+
 = 1.6.0 =
 * FEATURE: New Setup tab with installation checks (image slug, single image template, default user role) and the registration and moderation settings
 * FEATURE: New Image Settings tab with the single image page width and image size

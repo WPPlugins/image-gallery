@@ -44,8 +44,8 @@ $option_array = [
     'ip_upload_success'              => 'Click here to view your image.',
 
     // Settings tab
-    'ip_moderate'                    => 1,
-    'ip_registration'                => 1,
+    'ip_moderate'                    => 0, // 0 = moderate all images
+    'ip_registration'                => 0, // 0 = only registered users can upload
     'ip_click_behaviour'             => 'custom',
     'ip_upload_redirection'          => '',
     'ip_notification_email'          => '',

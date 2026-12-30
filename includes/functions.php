@@ -100,11 +100,8 @@ function imagepress_registration() {
 
 function ip_get_post_views( $post_id ) {
     $count = get_post_meta( $post_id, 'post_views_count', true );
-    $count = empty( $count ) ? 0 : $count;
 
-    update_post_meta( $post_id, 'post_views_count', $count );
-
-    return $count;
+    return empty( $count ) ? 0 : $count;
 }
 function ip_set_post_views( $post_id ) {
     $count = get_post_meta( $post_id, 'post_views_count', true );
@@ -137,13 +134,13 @@ function ip_editor() {
             $post_type  = get_post_type( $post_id );
             $capability = ( 'page' === (string) $post_type ) ? 'edit_page' : 'edit_post';
             if ( $post_id > 0 && $post_title !== '' && intval( get_post_field( 'post_author', $post_id ) ) === intval( $current_user->ID ) && current_user_can( $capability, $post_id ) && wp_verify_nonce( $nonce, 'update_post_' . $post_id ) ) {
-                $post = [
+                $post_data = [
                     'ID'           => $post_id,
                     'post_content' => $post_content,
                     'post_title'   => $post_title,
                     'post_name'    => sanitize_title( $post_title ),
                 ];
-                wp_update_post( $post );
+                wp_update_post( $post_data );
 
                 imagepress_process_image( 'imagepress_image_file', $post_id, 1 );
 
@@ -266,6 +263,13 @@ function imagepress_shortcode_generator() {
 }
 
 /**
+ * Show square brackets as text: visitors must not run shortcodes through a title or a description.
+ */
+function imagepress_encode_brackets( $text ) {
+    return str_replace( [ '[', ']' ], [ '&#91;', '&#93;' ], $text );
+}
+
+/**
  * Honeypot field: hidden from people and assistive tech, filled in by most bots.
  */
 function imagepress_honeypot_field() {
@@ -320,7 +324,14 @@ function ip_delete_post() {
         wp_send_json_error( 'Unauthorized', 403 );
     }
 
+    $files = get_attached_media( 'image', $image_id );
+
     if ( wp_delete_post( $image_id ) ) {
+        // The uploaded files go too, otherwise they stay in the Media Library.
+        foreach ( $files as $file ) {
+            wp_delete_attachment( $file->ID, true );
+        }
+
         echo 'success';
     }
 
@@ -387,8 +398,6 @@ function ip_main_return( $image_id ) {
 
         $out .= ip_editor();
     $out     .= '</div>
-
-    <h1 class="ip-title"></h1>
 
     <p>
         <div style="float: left; margin: 0 8px 0 0;">' . get_avatar( $post->post_author, 40 ) . '</div>' .
@@ -460,14 +469,13 @@ function imagepress_get_images( $post_id ) {
     }
 }
 
-function kformat( $number ) {
-    $number = (int) $number;
-
-    return number_format( $number, 0, '.', ',' );
-}
-
 function ip_related() {
     global $post;
+
+    // Guest uploads have no author.
+    if ( (int) $post->post_author === 0 ) {
+        return '';
+    }
 
     $out = '<h3>' . __( 'More by the same author', 'image-gallery' ) . '</h3>' .
     cinnamon_get_related_author_posts( $post->post_author );
